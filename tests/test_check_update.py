@@ -36,6 +36,11 @@ class UpdateTests(unittest.TestCase):
             self.assertEqual(self.m.main(['--check']),0)
         return out.getvalue()
 
+    def test_copied_runtime_tool_finds_workspace(self):
+        profile=self.root/'profile'; checkout=profile/'workspace/simmer'; checkout.mkdir(parents=True)
+        self.assertEqual(self.m.default_workspace(profile/'tools/check_update.py',profile),checkout)
+        self.assertEqual(self.m.default_workspace(self.ws/'pack-1-agent-orchestration/tools/check_update.py',profile),self.ws)
+
     def test_same_version_silent(self):
         self.latest['sha']='a'*40
         self.assertEqual(self.check(),'')

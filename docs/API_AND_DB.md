@@ -532,7 +532,7 @@ new environment variables are required.
 `pack-1-agent-orchestration/tools/check_update.py` uses Python stdlib, no token.
 Environment: `SIMMER_UPDATE_REPO` defaults to `dannyzuo27-cpu/simmer-kitchen-public`,
 `SIMMER_UPDATE_BRANCH` to `main`, `SIMMER_WORKSPACE` to the checkout root inferred
-from the script, `KITCHEN_AGENT_HOME` to `~/.kitchen-agent`.
+from the script (copied profile tools discover the sibling workspace/simmer checkout), `KITCHEN_AGENT_HOME` to `~/.kitchen-agent`.
 `--check`: installed SHA from `.simmer-version` or Git; public GitHub commit API
 (10s timeout, SimmerKitchen/1.0, HTTPS host allowlist, globally routable DNS,
 pinned IP/TLS hostname and redirect validation). Empty stdout + exit 0 for

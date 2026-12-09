@@ -19,9 +19,17 @@ import time
 from datetime import datetime, timezone
 from urllib.parse import quote, urlsplit, urljoin
 
+def default_workspace(script=None, profile=None):
+    script = Path(script or __file__).resolve()
+    profile = Path(profile or Path.home()).resolve()
+    checkout = profile/'workspace/simmer'
+    if script.parent == profile/'tools' and checkout.is_dir():return checkout
+    return script.parents[2]
+
+
 REPO = os.environ.get('SIMMER_UPDATE_REPO', 'dannyzuo27-cpu/simmer-kitchen-public')
 BRANCH = os.environ.get('SIMMER_UPDATE_BRANCH', 'main')
-WORKSPACE = Path(os.environ.get('SIMMER_WORKSPACE', Path(__file__).resolve().parents[2]))
+WORKSPACE = Path(os.environ.get('SIMMER_WORKSPACE', default_workspace()))
 HOME = Path(os.environ.get('KITCHEN_AGENT_HOME', Path.home()/'.kitchen-agent'))
 PROFILE = Path('/opt/data')
 PACKS = ('pack-1-agent-orchestration', 'pack-2-liveware-dashboard')
@@ -109,9 +117,10 @@ def protected(path):
 
 def unpack(archive, destination):
     with tarfile.open(archive, 'r:gz') as tar:
-        members = tar.getmembers(); total = 0; root = None; seen = set()
-        if len(members) > 20000:raise ValueError('too many archive entries')
-        for member in members:
+        members = []; total = 0; root = None; seen = set()
+        for member in tar:
+            members.append(member)
+            if len(members) > 20000:raise ValueError('too many archive entries')
             path = PurePosixPath(member.name)
             if (path.is_absolute() or '..' in path.parts or '\\' in member.name or not path.parts
                     or not (member.isdir() or member.isfile()) or member.name in seen):
