@@ -1,0 +1,76 @@
+{
+  "aliases": {
+    "spinach": [
+      "spinach",
+      "菠菜"
+    ],
+    "tofu": [
+      "tofu",
+      "豆腐"
+    ],
+    "chicken": [
+      "chicken",
+      "鸡肉",
+      "鸡腿",
+      "鸡胸",
+      "雞肉",
+      "雞腿"
+    ],
+    "broccoli": [
+      "broccoli",
+      "西兰花",
+      "西蘭花"
+    ],
+    "milk": [
+      "milk",
+      "牛奶",
+      "鲜奶",
+      "鮮奶"
+    ],
+    "shrimp": [
+      "shrimp",
+      "prawn",
+      "虾",
+      "蝦"
+    ],
+    "eggs": [
+      "egg",
+      "鸡蛋",
+      "雞蛋"
+    ],
+    "ramen": [
+      "ramen",
+      "拉面",
+      "拉麵",
+      "泡面",
+      "泡麵",
+      "速食面",
+      "速食麵",
+      "instant noodle"
+    ],
+    "mushroom": [
+      "mushroom",
+      "shiitake",
+      "菇",
+      "蘑"
+    ],
+    "pasta": [
+      "pasta",
+      "spaghetti",
+      "意面",
+      "意麵",
+      "意大利面",
+      "義大利麵"
+    ]
+  },
+  "synonyms": {
+    "西红柿": "番茄",
+    "西紅柿": "番茄",
+    "tomato": "番茄",
+    "tomatoes": "番茄",
+    "马铃薯": "土豆",
+    "馬鈴薯": "土豆",
+    "potato": "土豆",
+    "potatoes": "土豆"
+  }
+}

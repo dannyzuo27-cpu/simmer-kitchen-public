@@ -1,0 +1,78 @@
+{
+  "rules": [
+    {
+      "emoji": "🍰",
+      "aliases": [
+        "蛋糕",
+        "cake"
+      ]
+    },
+    {
+      "emoji": "🥗",
+      "aliases": [
+        "沙拉",
+        "凉拌",
+        "salad"
+      ]
+    },
+    {
+      "emoji": "🥣",
+      "aliases": [
+        "汤",
+        "羹",
+        "soup"
+      ]
+    },
+    {
+      "emoji": "🍝",
+      "aliases": [
+        "意大利面",
+        "意面",
+        "意麵",
+        "義大利麵",
+        "pasta",
+        "spaghetti",
+        "macaroni",
+        "linguine",
+        "fettuccine"
+      ]
+    },
+    {
+      "emoji": "🍜",
+      "aliases": [
+        "面",
+        "麵",
+        "拉面",
+        "noodle",
+        "ramen"
+      ]
+    },
+    {
+      "emoji": "🥟",
+      "aliases": [
+        "饺子",
+        "餃子",
+        "馄饨",
+        "餛飩",
+        "dumpling",
+        "wonton"
+      ]
+    },
+    {
+      "emoji": "🍚",
+      "aliases": [
+        "炒饭",
+        "盖饭",
+        "炒飯",
+        "蓋飯",
+        "fried rice",
+        "rice bowl"
+      ]
+    }
+  ],
+  "categories": {
+    "dessert": "🍮",
+    "festival": "🏮",
+    "main": "🍲"
+  }
+}

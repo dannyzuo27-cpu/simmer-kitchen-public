@@ -1,0 +1,101 @@
+{
+  "version": "1.0",
+  "artDirection": {
+    "style": "Modern Tactile Spatial Kitchen — clean Dieter Rams / Apple industrial design sensibility meets warm editorial culinary photography. Soft diffused daylight, crisp matte ceramic & tactile resin textures, zero cartoon clutter, zero text overlays.",
+    "backgroundRule": "Ingredients use the shared bilingual emoji resolver (ingredient-emojis.json). Dish icons/thumbnails sit cleanly inside rounded-xl containers on #EEF1F4/#FDFBF7.",
+    "appIconRule": "1024x1024 square PNG, high contrast, ~10% safe margin baked in, zero text, crisp at small ClawChat list sizes."
+  },
+  "assets": [
+    {
+      "id": "app_icon",
+      "outputPath": "public/assets/app-icon.png",
+      "size": "1024x1024",
+      "purpose": "ClawChat Liveware app card icon for clawchat_register_app",
+      "prompt": "Minimalist tactile 3D app icon of a matte vermilion-red enameled cast-iron Dutch oven pot (#D94832) with a subtle brushed stainless steel lid knob and a single fresh sage green herb leaf resting beside it, set on a soft warm off-white ceramic tile background (#FDFBF7) with gentle studio top-lighting, Apple HIG squircle composition, 12% clean outer margin, zero text, ultra-crisp product render."
+    },
+    {
+      "id": "dish_tomato_eggs",
+      "outputPath": "public/assets/dishes/tomato_eggs.png",
+      "size": "512x512",
+      "replacesEmoji": "🍅",
+      "prompt": "Overhead home-style food photograph of Tomato & Scrambled Eggs, one dish on a ceramic plate, soft daylight, warm ivory background, no text."
+    },
+    {
+      "id": "dish_cola_wings",
+      "outputPath": "public/assets/dishes/cola_wings.png",
+      "size": "512x512",
+      "replacesEmoji": "🍗",
+      "prompt": "Overhead home-style food photograph of Coca-Cola Braised Chicken Wings, one dish on a ceramic plate, soft daylight, warm ivory background, no text."
+    },
+    {
+      "id": "dish_pepper_pork",
+      "outputPath": "public/assets/dishes/pepper_pork.png",
+      "size": "512x512",
+      "replacesEmoji": "🫑",
+      "prompt": "Overhead home-style food photograph of Stir-Fried Pork with Green Pepper, one dish on a ceramic plate, soft daylight, warm ivory background, no text."
+    },
+    {
+      "id": "dish_braised_tofu",
+      "outputPath": "public/assets/dishes/braised_tofu.png",
+      "size": "512x512",
+      "replacesEmoji": "🍲",
+      "prompt": "Overhead home-style food photograph of Home-Style Braised Tofu, one dish on a ceramic plate, soft daylight, warm ivory background, no text."
+    },
+    {
+      "id": "dish_garlic_broccoli",
+      "outputPath": "public/assets/dishes/garlic_broccoli.png",
+      "size": "512x512",
+      "replacesEmoji": "🥦",
+      "prompt": "Overhead home-style food photograph of Garlic Stir-Fried Broccoli, one dish on a ceramic plate, soft daylight, warm ivory background, no text."
+    },
+    {
+      "id": "dish_tomato_beef",
+      "outputPath": "public/assets/dishes/tomato_beef.png",
+      "size": "512x512",
+      "replacesEmoji": "🥩",
+      "prompt": "Overhead home-style food photograph of Tomato & Potato Beef Brisket Stew, one dish on a ceramic plate, soft daylight, warm ivory background, no text."
+    },
+    {
+      "id": "dish_pear_tremella",
+      "outputPath": "public/assets/dishes/pear_tremella.png",
+      "size": "512x512",
+      "replacesEmoji": "🍐",
+      "prompt": "Overhead home-style food photograph of Rock Sugar Pear & Snow Fungus Soup, one dish on a ceramic plate, soft daylight, warm ivory background, no text."
+    },
+    {
+      "id": "dish_double_skin_milk",
+      "outputPath": "public/assets/dishes/double_skin_milk.png",
+      "size": "512x512",
+      "replacesEmoji": "🥛",
+      "prompt": "Overhead home-style food photograph of Shunde Double-Skin Milk Pudding, one dish on a ceramic plate, soft daylight, warm ivory background, no text."
+    },
+    {
+      "id": "dish_braised_pork",
+      "outputPath": "public/assets/dishes/braised_pork.png",
+      "size": "512x512",
+      "replacesEmoji": "🥓",
+      "prompt": "Overhead home-style food photograph of Classic Braised Pork Belly, one dish on a ceramic plate, soft daylight, warm ivory background, no text."
+    },
+    {
+      "id": "dish_qingtuan",
+      "outputPath": "public/assets/dishes/qingtuan.png",
+      "size": "512x512",
+      "replacesEmoji": "🍡",
+      "prompt": "Overhead home-style food photograph of Sweet Red Bean Qingtuan, one dish on a ceramic plate, soft daylight, warm ivory background, no text."
+    },
+    {
+      "id": "dish_butter_cookies",
+      "outputPath": "public/assets/dishes/butter_cookies.png",
+      "size": "512x512",
+      "replacesEmoji": "🍪",
+      "prompt": "Overhead home-style food photograph of Classic Butter Cookies, one dish on a ceramic plate, soft daylight, warm ivory background, no text."
+    },
+    {
+      "id": "dish_pumpkin_soup",
+      "outputPath": "public/assets/dishes/pumpkin_soup.png",
+      "size": "512x512",
+      "replacesEmoji": "🎃",
+      "prompt": "Overhead home-style food photograph of Creamy Roasted Pumpkin Soup, one dish on a ceramic plate, soft daylight, warm ivory background, no text."
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+name: simmer-startup
+description: Restore this clone's own kitchen service and verified ClawChat identity/app.
+events:
+  - gateway:startup

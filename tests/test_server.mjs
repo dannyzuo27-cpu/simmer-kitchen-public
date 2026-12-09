@@ -1,0 +1,41 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {spawnSync,spawn} from 'node:child_process';import {mkdtempSync,rmSync} from 'node:fs';import os from 'node:os';import path from 'node:path';
+const home=mkdtempSync(path.join(os.tmpdir(),'simmer-test-'));const root=process.cwd();
+spawnSync('python3',['pack-1-agent-orchestration/schema/seed_recipes.py'],{env:{...process.env,HOME:home}});
+const p=spawn(process.execPath,['pack-2-liveware-dashboard/server/liveware-server.mjs'],{env:{...process.env,HOME:home,PORT:'18379'},stdio:['ignore','pipe','pipe']});let errors='';p.stderr.on('data',b=>errors+=b);
+async function req(url,method='GET',body,auth=true){return fetch('http://127.0.0.1:18379'+url,{method,headers:{...(auth?{'x-clawchat-user-id':'stage-test'}:{}),...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});}
+test('cold boot, auth, shared writes, atomic cook, validation',async()=>{try{
+ for(let i=0;i<40;i++){try{await req('/api/health');break;}catch{await new Promise(r=>setTimeout(r,50));}}
+ assert.equal((await req('/api/health','GET',null,false)).status,200,errors);assert.equal((await req('/','GET',null,false)).status,401);
+ let r=await req('/api/bootstrap');let b=await r.json();assert.equal(b.recipes.length,12);assert.equal(b.fridge.length,0);
+ const version=(await (await req('/api/version')).json()).version;
+ assert.equal((await req('/api/recipes/r1/vote','POST',{},false)).status,401);
+ assert.equal((await req('/api/recipes/missing/vote','POST',{})).status,404);
+ r=await req('/api/recipes/r1/vote','POST',{});assert.equal(r.status,200);
+ assert.deepEqual((await r.json()).recipe.votes,['stage-test']);
+ b=await (await req('/api/bootstrap')).json();assert.deepEqual(b.recipes.find(x=>x.id==='r1').votes,['stage-test']);
+ assert.deepEqual(b.recipes.find(x=>x.id==='r2').votes,[]);
+ assert.notEqual((await (await req('/api/version')).json()).version,version);
+ const other=await fetch('http://127.0.0.1:18379/api/recipes/r1/vote',{method:'POST',headers:{'x-clawchat-user-id':'other'}});
+ assert.deepEqual((await other.json()).recipe.votes,['stage-test','other']);
+ r=await req('/api/recipes/r1/vote','POST',{});assert.deepEqual((await r.json()).recipe.votes,['other']);
+ const content='🧊 睡前把冷冻室的「五花肉」挪到冷藏慢解冻';
+ r=await req('/api/notes','POST',{content,days:1});assert.equal(r.status,201);const thaw=(await r.json()).item;
+ b=await (await req('/api/bootstrap')).json();assert.ok(b.notes.some(n=>n.id===thaw.id));
+ assert.equal(thaw.expires_on,new Date(Date.parse(b.serverToday)+86400000).toISOString().slice(0,10));
+ const snap=spawnSync('python3',['pack-1-agent-orchestration/tools/kitchen_db.py','snapshot'],{env:{...process.env,HOME:home},encoding:'utf8'});
+ assert.equal(snap.status,0);assert.ok(JSON.parse(snap.stdout).data.active_notes.some(n=>n.content===content));
+ assert.equal((await req('/api/notes/'+thaw.id,'DELETE')).status,200);
+ b=await (await req('/api/bootstrap')).json();assert.ok(!b.notes.some(n=>n.id===thaw.id));
+ r=await req('/api/fridge','POST',{id:'chicken',canonical_key:'chicken',name:{zh:'鸡肉',en:'Chicken'},level:4});assert.equal(r.status,201);
+ r=await req('/api/fridge/chicken','PATCH',{level:99});assert.equal(r.status,400);
+ r=await req('/api/cook/finish','POST',{recipe_id:'r1',deductions:[{id:'chicken',levels:1}]});assert.equal(r.status,200);
+ b=await (await req('/api/bootstrap')).json();assert.equal(b.fridge[0].level,3);assert.equal(b.polaroids.length,1);
+ r=await req('/api/cook/finish','POST',{recipe_id:'r1',deductions:[{id:'chicken',levels:1},{id:'missing',levels:1}]});assert.equal(r.status,400);
+ b=await (await req('/api/bootstrap')).json();assert.equal(b.fridge[0].level,3);assert.equal(b.polaroids.length,1);
+ r=await req('/api/shop','POST',{id:'buy-chicken',name:{zh:'鸡腿肉',en:'Chicken'},canonical_key:'chicken'});assert.equal(r.status,201);
+ await req('/api/shop/buy-chicken','PATCH',{done:true});r=await req('/api/shop/restock','POST',{ids:['buy-chicken']});assert.equal(r.status,200);
+ b=await (await req('/api/bootstrap')).json();const bought=b.fridge.find(x=>x.id==='chicken');assert.equal(b.fridge.length,1);assert.equal(bought.canonical_key,'chicken');assert.equal(bought.days,3);assert.equal(bought.level,4);
+ r=await req('/api/cook/finish','POST',{recipe_id:'r1',deductions:[{id:'chicken',levels:1},{id:'chicken',levels:1}]});assert.equal(r.status,400);
+ r=await req('/api/cook/sos','POST',{recipe_id:'r1',step_index:0,problem:'太咸了'});const sos=await r.json();assert.ok(sos.current_step);assert.ok(sos.recipe);assert.equal(sos.recipe_id,'r1');
+ assert.equal((await req('/api/does-not-exist')).status,404);
+ }finally{p.kill();rmSync(home,{recursive:true,force:true});}});

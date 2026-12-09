@@ -1,0 +1,53 @@
+{
+  "zones": {
+    "fridge": {"zh": "冷藏", "en": "fridge"},
+    "freezer": {"zh": "冷冻", "en": "freezer"},
+    "pantry": {"zh": "常温", "en": "pantry"},
+    "low": {"zh": "低库存", "en": "low stock"}
+  },
+  "events": {
+    "recipe_vote": {"zh": "切换菜谱投票：{name}", "en": "Toggled recipe vote: {name}"},
+    "fridge_add": {"zh": "{zone}加入 {name}{qty}", "en": "Added {name}{qty} to {zone}"},
+    "fridge_batch_add": {"zh": "批量入库 {count} 样{names}", "en": "Added {count} item(s){names}"},
+    "fridge_update": {"zh": "{name} {changes}", "en": "{name}: {changes}"},
+    "fridge_delete": {"zh": "冰箱移除 {name}", "en": "Removed {name} from fridge"},
+    "shop_add": {"zh": "买菜清单 +{name}{qty}", "en": "Shopping +{name}{qty}"},
+    "shop_update": {"zh": "{name} {changes}", "en": "{name}: {changes}"},
+    "shop_delete": {"zh": "买菜清单移除 {name}", "en": "Removed {name} from shopping"},
+    "restock": {"zh": "采购入库 {count} 样{names}", "en": "Restocked {count} item(s){names}"},
+    "receipt_scan": {"zh": "拍小票入库 {count} 样{names}", "en": "Receipt scanned, {count} item(s){names}"},
+    "plan_add": {"zh": "今晚出单 +{name}", "en": "Tonight +{name}"},
+    "plan_update": {"zh": "出单调整 {name}", "en": "Plan changed: {name}"},
+    "plan_remove": {"zh": "今晚出单移出 {name}", "en": "Tonight -{name}"},
+    "cook_finish": {"zh": "出单完成：{name}", "en": "Cooked {name}"},
+    "recipe_add": {"zh": "新增菜谱 {name}", "en": "New recipe {name}"},
+    "recipe_import": {"zh": "导入菜谱 {name}", "en": "Imported recipe {name}"},
+    "recipe_delete": {"zh": "删除菜谱 {name}", "en": "Deleted recipe {name}"},
+    "diner_add": {"zh": "添加家人 {name}", "en": "Added family member {name}"},
+    "diner_update": {"zh": "家人 {name} {changes}", "en": "Family member {name}: {changes}"},
+    "diner_delete": {"zh": "移除家人 {name}", "en": "Removed family member {name}"},
+    "profile_update": {"zh": "看板设置 {changes}", "en": "Dashboard settings: {changes}"},
+    "note_add": {"zh": "贴便签「{name}」", "en": "Pinned note \"{name}\""},
+    "note_remove": {"zh": "撕掉便签「{name}」", "en": "Removed note \"{name}\""}
+  },
+  "names": {"zh": "：{names}", "en": ": {names}"},
+  "join": {"zh": "、", "en": ", "},
+  "changes": {
+    "level": {"zh": "余量 {value}/4", "en": "level {value}/4"},
+    "done": {"true": {"zh": "已买 ✓", "en": "bought ✓"}, "false": {"zh": "取消已买", "en": "unmarked bought"}},
+    "active": {"true": {"zh": "今晚在家吃 ✓", "en": "eating at home ✓"}, "false": {"zh": "今晚不回家吃", "en": "not eating at home tonight"}},
+    "zone": {"zh": "移到{zone}", "en": "moved to {zone}"},
+    "days_left": {"zh": "保质 {value} 天", "en": "{value} days left"},
+    "qty_json": {"zh": "数量 {value}", "en": "qty {value}"},
+    "qty_count": {"zh": "×{value}", "en": "×{value}"},
+    "qty_text": {"zh": "规格 {value}", "en": "size {value}"},
+    "hard_restrictions_json": {"zh": "忌口 {value}", "en": "restrictions {value}"},
+    "auto_dish_image": {"true": {"zh": "开启自动生成菜品图", "en": "auto dish images on"}, "false": {"zh": "关闭自动生成菜品图", "en": "auto dish images off"}},
+    "kitchen_name_json": {"zh": "厨房改名「{value}」", "en": "kitchen renamed \"{value}\""},
+    "thaw_checked": {"true": {"zh": "睡前解冻已安排 ✓", "en": "thaw planned ✓"}, "false": {"zh": "取消解冻安排", "en": "thaw plan cleared"}},
+    "locale": {"zh": "切换显示语言", "en": "display language switched"},
+    "unit_system": {"zh": "切换计量单位", "en": "units switched"},
+    "near_festival": {"true": {"zh": "开启节日氛围", "en": "festival mode on"}, "false": {"zh": "关闭节日氛围", "en": "festival mode off"}},
+    "holiday_region": {"zh": "节日地区 {value}", "en": "festival region {value}"}
+  }
+}

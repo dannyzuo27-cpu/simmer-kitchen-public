@@ -1,0 +1,1898 @@
+[
+  {
+    "id": "r1",
+    "category": "main",
+    "mood": "fast",
+    "time": "10m",
+    "timerMin": 10,
+    "source": "家常菜 / Home cooking",
+    "emoji": "🍅",
+    "asset_key": "dishes/tomato_eggs.png",
+    "title": {
+      "zh": "番茄炒蛋",
+      "en": "Tomato & Scrambled Eggs"
+    },
+    "tag": {
+      "zh": "家常单菜",
+      "en": "Home-style dish"
+    },
+    "ingredients": [
+      {
+        "id": "tomato",
+        "name": {
+          "zh": "番茄",
+          "en": "Tomatoes"
+        },
+        "qty": {
+          "metric": "2个",
+          "imperial": "2 pcs"
+        }
+      },
+      {
+        "id": "eggs",
+        "name": {
+          "zh": "鸡蛋",
+          "en": "Eggs"
+        },
+        "qty": {
+          "metric": "3个",
+          "imperial": "3 pcs"
+        }
+      },
+      {
+        "id": "oil",
+        "name": {
+          "zh": "食用油",
+          "en": "Cooking oil"
+        },
+        "qty": {
+          "metric": "15ml",
+          "imperial": "1 tbsp"
+        }
+      },
+      {
+        "id": "salt",
+        "name": {
+          "zh": "盐",
+          "en": "Salt"
+        },
+        "qty": {
+          "metric": "2g",
+          "imperial": "⅓ tsp"
+        }
+      }
+    ],
+    "prepList": [
+      {
+        "zh": "番茄切块，鸡蛋加盐打散。",
+        "en": "Cut tomatoes into wedges; whisk eggs with salt."
+      }
+    ],
+    "antiFail": {
+      "zh": "鸡蛋刚凝固就盛出，回锅只需拌匀。",
+      "en": "Remove eggs as soon as set; toss briefly at the end."
+    },
+    "adapted": {
+      "zh": "按家人口味调整盐糖；过敏和饮食限制请先核对原料。",
+      "en": "Adjust salt and sugar to taste; check ingredients against household dietary restrictions."
+    },
+    "orig": {
+      "zh": "经典家常做法：番茄炒蛋",
+      "en": "Classic home-style Tomato & Scrambled Eggs"
+    },
+    "safeNote": {
+      "zh": "核对原料与家人饮食限制",
+      "en": "Check ingredients and household restrictions"
+    },
+    "favKeywords": [
+      "番茄炒蛋",
+      "番茄",
+      "鸡蛋",
+      "食用油",
+      "盐"
+    ],
+    "steps": [
+      {
+        "badge": {
+          "zh": "第1步",
+          "en": "Step 1"
+        },
+        "title": {
+          "zh": "切番茄打鸡蛋",
+          "en": "Dice tomatoes and whisk eggs"
+        },
+        "desc": {
+          "zh": "番茄切块，鸡蛋加盐打散。",
+          "en": "Cut tomatoes into wedges; whisk eggs with salt."
+        },
+        "hasTimer": false
+      },
+      {
+        "badge": {
+          "zh": "第2步",
+          "en": "Step 2"
+        },
+        "title": {
+          "zh": "炒蛋后炒番茄",
+          "en": "Scramble eggs, then cook tomatoes"
+        },
+        "desc": {
+          "zh": "热油炒蛋至凝固盛出；原锅炒番茄至出汁。",
+          "en": "Scramble eggs in hot oil and remove; cook tomatoes until juicy."
+        },
+        "hasTimer": true
+      },
+      {
+        "badge": {
+          "zh": "第3步",
+          "en": "Step 3"
+        },
+        "title": {
+          "zh": "回锅合炒",
+          "en": "Combine and finish"
+        },
+        "desc": {
+          "zh": "鸡蛋回锅炒匀，尝味后立即盛出。",
+          "en": "Return eggs, toss together, taste and serve."
+        },
+        "hasTimer": false
+      }
+    ],
+    "bento": {
+      "veg": 40,
+      "pro": 40,
+      "carb": 20
+    }
+  },
+  {
+    "id": "r2",
+    "category": "main",
+    "mood": "hearty",
+    "time": "25m",
+    "timerMin": 25,
+    "source": "家常菜 / Home cooking",
+    "emoji": "🍗",
+    "asset_key": "dishes/cola_wings.png",
+    "title": {
+      "zh": "可乐鸡翅",
+      "en": "Coca-Cola Braised Chicken Wings"
+    },
+    "tag": {
+      "zh": "家常单菜",
+      "en": "Home-style dish"
+    },
+    "ingredients": [
+      {
+        "id": "wings",
+        "name": {
+          "zh": "鸡翅",
+          "en": "Chicken wings"
+        },
+        "qty": {
+          "metric": "500g",
+          "imperial": "1.1 lb"
+        }
+      },
+      {
+        "id": "cola",
+        "name": {
+          "zh": "可乐",
+          "en": "Cola"
+        },
+        "qty": {
+          "metric": "250ml",
+          "imperial": "1 cup"
+        }
+      },
+      {
+        "id": "ginger",
+        "name": {
+          "zh": "姜",
+          "en": "Ginger"
+        },
+        "qty": {
+          "metric": "10g",
+          "imperial": "⅓ oz"
+        }
+      },
+      {
+        "id": "soy",
+        "name": {
+          "zh": "生抽",
+          "en": "Soy sauce"
+        },
+        "qty": {
+          "metric": "15ml",
+          "imperial": "1 tbsp"
+        }
+      },
+      {
+        "id": "wine",
+        "name": {
+          "zh": "料酒",
+          "en": "Cooking wine"
+        },
+        "qty": {
+          "metric": "10ml",
+          "imperial": "2 tsp"
+        }
+      }
+    ],
+    "prepList": [
+      {
+        "zh": "鸡翅擦干划两刀，姜切片。",
+        "en": "Pat wings dry, score twice and slice ginger."
+      }
+    ],
+    "antiFail": {
+      "zh": "收汁时看住锅，糖汁容易焦。",
+      "en": "Watch closely when reducing; sugary sauce burns quickly."
+    },
+    "adapted": {
+      "zh": "按家人口味调整盐糖；过敏和饮食限制请先核对原料。",
+      "en": "Adjust salt and sugar to taste; check ingredients against household dietary restrictions."
+    },
+    "orig": {
+      "zh": "经典家常做法：可乐鸡翅",
+      "en": "Classic home-style Coca-Cola Braised Chicken Wings"
+    },
+    "safeNote": {
+      "zh": "核对原料与家人饮食限制",
+      "en": "Check ingredients and household restrictions"
+    },
+    "favKeywords": [
+      "可乐鸡翅",
+      "鸡翅",
+      "可乐",
+      "姜",
+      "生抽",
+      "料酒"
+    ],
+    "steps": [
+      {
+        "badge": {
+          "zh": "第1步",
+          "en": "Step 1"
+        },
+        "title": {
+          "zh": "处理鸡翅",
+          "en": "Prepare wings"
+        },
+        "desc": {
+          "zh": "鸡翅擦干划两刀，姜切片。",
+          "en": "Pat wings dry, score twice and slice ginger."
+        },
+        "hasTimer": false
+      },
+      {
+        "badge": {
+          "zh": "第2步",
+          "en": "Step 2"
+        },
+        "title": {
+          "zh": "煎香炖煮",
+          "en": "Sear and braise"
+        },
+        "desc": {
+          "zh": "鸡翅两面煎黄，加姜、料酒、生抽和可乐，中小火煮18分钟。",
+          "en": "Brown wings on both sides; add ginger, wine, soy and cola, simmer 18 minutes."
+        },
+        "hasTimer": true
+      },
+      {
+        "badge": {
+          "zh": "第3步",
+          "en": "Step 3"
+        },
+        "title": {
+          "zh": "收汁",
+          "en": "Reduce sauce"
+        },
+        "desc": {
+          "zh": "确认鸡翅熟透后开盖收浓汁，频繁翻动。",
+          "en": "Ensure wings are cooked through, then uncover and reduce, turning often."
+        },
+        "hasTimer": false
+      }
+    ],
+    "bento": {
+      "veg": 40,
+      "pro": 40,
+      "carb": 20
+    }
+  },
+  {
+    "id": "r3",
+    "category": "main",
+    "mood": "hearty",
+    "time": "15m",
+    "timerMin": 15,
+    "source": "家常菜 / Home cooking",
+    "emoji": "🫑",
+    "asset_key": "dishes/pepper_pork.png",
+    "title": {
+      "zh": "青椒炒肉丝",
+      "en": "Stir-Fried Pork with Green Pepper"
+    },
+    "tag": {
+      "zh": "家常单菜",
+      "en": "Home-style dish"
+    },
+    "ingredients": [
+      {
+        "id": "pork",
+        "name": {
+          "zh": "猪肉",
+          "en": "Pork"
+        },
+        "qty": {
+          "metric": "250g",
+          "imperial": "9 oz"
+        }
+      },
+      {
+        "id": "greenpepper",
+        "name": {
+          "zh": "青椒",
+          "en": "Green pepper"
+        },
+        "qty": {
+          "metric": "2个",
+          "imperial": "2 pcs"
+        }
+      },
+      {
+        "id": "starch",
+        "name": {
+          "zh": "淀粉",
+          "en": "Cornstarch"
+        },
+        "qty": {
+          "metric": "5g",
+          "imperial": "1 tsp"
+        }
+      },
+      {
+        "id": "soy",
+        "name": {
+          "zh": "生抽",
+          "en": "Soy sauce"
+        },
+        "qty": {
+          "metric": "15ml",
+          "imperial": "1 tbsp"
+        }
+      },
+      {
+        "id": "oil",
+        "name": {
+          "zh": "食用油",
+          "en": "Cooking oil"
+        },
+        "qty": {
+          "metric": "15ml",
+          "imperial": "1 tbsp"
+        }
+      }
+    ],
+    "prepList": [
+      {
+        "zh": "猪肉、青椒切丝；肉丝拌生抽和淀粉腌5分钟。",
+        "en": "Shred pork and peppers; marinate pork with soy and starch 5 minutes."
+      }
+    ],
+    "antiFail": {
+      "zh": "肉丝炒散后再翻动，避免结团。",
+      "en": "Separate pork strips while frying to prevent clumps."
+    },
+    "adapted": {
+      "zh": "按家人口味调整盐糖；过敏和饮食限制请先核对原料。",
+      "en": "Adjust salt and sugar to taste; check ingredients against household dietary restrictions."
+    },
+    "orig": {
+      "zh": "经典家常做法：青椒炒肉丝",
+      "en": "Classic home-style Stir-Fried Pork with Green Pepper"
+    },
+    "safeNote": {
+      "zh": "核对原料与家人饮食限制",
+      "en": "Check ingredients and household restrictions"
+    },
+    "favKeywords": [
+      "青椒炒肉丝",
+      "猪肉",
+      "青椒",
+      "淀粉",
+      "生抽",
+      "食用油"
+    ],
+    "steps": [
+      {
+        "badge": {
+          "zh": "第1步",
+          "en": "Step 1"
+        },
+        "title": {
+          "zh": "切丝腌肉",
+          "en": "Slice and marinate"
+        },
+        "desc": {
+          "zh": "猪肉、青椒切丝；肉丝拌生抽和淀粉腌5分钟。",
+          "en": "Shred pork and peppers; marinate pork with soy and starch 5 minutes."
+        },
+        "hasTimer": false
+      },
+      {
+        "badge": {
+          "zh": "第2步",
+          "en": "Step 2"
+        },
+        "title": {
+          "zh": "滑炒肉丝",
+          "en": "Stir-fry pork"
+        },
+        "desc": {
+          "zh": "热油下肉丝炒散至熟，盛出。",
+          "en": "Stir-fry pork in hot oil until cooked; remove."
+        },
+        "hasTimer": true
+      },
+      {
+        "badge": {
+          "zh": "第3步",
+          "en": "Step 3"
+        },
+        "title": {
+          "zh": "合炒",
+          "en": "Finish together"
+        },
+        "desc": {
+          "zh": "青椒炒2分钟，放回肉丝炒匀。",
+          "en": "Cook peppers 2 minutes; return pork and toss."
+        },
+        "hasTimer": false
+      }
+    ],
+    "bento": {
+      "veg": 40,
+      "pro": 40,
+      "carb": 20
+    }
+  },
+  {
+    "id": "r4",
+    "category": "main",
+    "mood": "rescue",
+    "time": "15m",
+    "timerMin": 15,
+    "source": "家常菜 / Home cooking",
+    "emoji": "🍲",
+    "asset_key": "dishes/braised_tofu.png",
+    "title": {
+      "zh": "家常红烧豆腐",
+      "en": "Home-Style Braised Tofu"
+    },
+    "tag": {
+      "zh": "家常单菜",
+      "en": "Home-style dish"
+    },
+    "ingredients": [
+      {
+        "id": "tofu",
+        "name": {
+          "zh": "豆腐",
+          "en": "Tofu"
+        },
+        "qty": {
+          "metric": "400g",
+          "imperial": "14 oz"
+        }
+      },
+      {
+        "id": "garlic",
+        "name": {
+          "zh": "蒜",
+          "en": "Garlic"
+        },
+        "qty": {
+          "metric": "2瓣",
+          "imperial": "2 cloves"
+        }
+      },
+      {
+        "id": "soy",
+        "name": {
+          "zh": "生抽",
+          "en": "Soy sauce"
+        },
+        "qty": {
+          "metric": "15ml",
+          "imperial": "1 tbsp"
+        }
+      },
+      {
+        "id": "oil",
+        "name": {
+          "zh": "食用油",
+          "en": "Cooking oil"
+        },
+        "qty": {
+          "metric": "15ml",
+          "imperial": "1 tbsp"
+        }
+      },
+      {
+        "id": "water",
+        "name": {
+          "zh": "清水",
+          "en": "Water"
+        },
+        "qty": {
+          "metric": "150ml",
+          "imperial": "⅔ cup"
+        }
+      }
+    ],
+    "prepList": [
+      {
+        "zh": "豆腐切块擦干，蒜切末。",
+        "en": "Cube and pat tofu dry; mince garlic."
+      }
+    ],
+    "antiFail": {
+      "zh": "豆腐煎定型再翻面。",
+      "en": "Let tofu form a crust before turning."
+    },
+    "adapted": {
+      "zh": "按家人口味调整盐糖；过敏和饮食限制请先核对原料。",
+      "en": "Adjust salt and sugar to taste; check ingredients against household dietary restrictions."
+    },
+    "orig": {
+      "zh": "经典家常做法：家常红烧豆腐",
+      "en": "Classic home-style Home-Style Braised Tofu"
+    },
+    "safeNote": {
+      "zh": "核对原料与家人饮食限制",
+      "en": "Check ingredients and household restrictions"
+    },
+    "favKeywords": [
+      "家常红烧豆腐",
+      "豆腐",
+      "蒜",
+      "生抽",
+      "食用油",
+      "清水"
+    ],
+    "steps": [
+      {
+        "badge": {
+          "zh": "第1步",
+          "en": "Step 1"
+        },
+        "title": {
+          "zh": "切块擦干",
+          "en": "Cube and dry"
+        },
+        "desc": {
+          "zh": "豆腐切块擦干，蒜切末。",
+          "en": "Cube and pat tofu dry; mince garlic."
+        },
+        "hasTimer": false
+      },
+      {
+        "badge": {
+          "zh": "第2步",
+          "en": "Step 2"
+        },
+        "title": {
+          "zh": "煎香",
+          "en": "Pan-fry"
+        },
+        "desc": {
+          "zh": "热油将豆腐两面煎至金黄，加入蒜末。",
+          "en": "Fry tofu until golden on both sides; add garlic."
+        },
+        "hasTimer": true
+      },
+      {
+        "badge": {
+          "zh": "第3步",
+          "en": "Step 3"
+        },
+        "title": {
+          "zh": "红烧入味",
+          "en": "Braise"
+        },
+        "desc": {
+          "zh": "加生抽和清水小火煮5分钟，轻推收汁。",
+          "en": "Add soy and water; simmer 5 minutes and gently reduce."
+        },
+        "hasTimer": false
+      }
+    ],
+    "bento": {
+      "veg": 40,
+      "pro": 40,
+      "carb": 20
+    }
+  },
+  {
+    "id": "r5",
+    "category": "main",
+    "mood": "light",
+    "time": "5m",
+    "timerMin": 5,
+    "source": "家常菜 / Home cooking",
+    "emoji": "🥦",
+    "asset_key": "dishes/garlic_broccoli.png",
+    "title": {
+      "zh": "蒜蓉炒西兰花",
+      "en": "Garlic Stir-Fried Broccoli"
+    },
+    "tag": {
+      "zh": "家常单菜",
+      "en": "Home-style dish"
+    },
+    "ingredients": [
+      {
+        "id": "broccoli",
+        "name": {
+          "zh": "西兰花",
+          "en": "Broccoli"
+        },
+        "qty": {
+          "metric": "300g",
+          "imperial": "10 oz"
+        }
+      },
+      {
+        "id": "garlic",
+        "name": {
+          "zh": "蒜",
+          "en": "Garlic"
+        },
+        "qty": {
+          "metric": "3瓣",
+          "imperial": "3 cloves"
+        }
+      },
+      {
+        "id": "salt",
+        "name": {
+          "zh": "盐",
+          "en": "Salt"
+        },
+        "qty": {
+          "metric": "2g",
+          "imperial": "⅓ tsp"
+        }
+      },
+      {
+        "id": "oil",
+        "name": {
+          "zh": "食用油",
+          "en": "Cooking oil"
+        },
+        "qty": {
+          "metric": "10ml",
+          "imperial": "2 tsp"
+        }
+      }
+    ],
+    "prepList": [
+      {
+        "zh": "西兰花洗净切小朵，沸水焯1分钟；蒜切末。",
+        "en": "Wash and cut broccoli; blanch 1 minute. Mince garlic."
+      }
+    ],
+    "antiFail": {
+      "zh": "蒜末略黄即可下菜，避免焦苦。",
+      "en": "Add broccoli before garlic browns deeply to avoid bitterness."
+    },
+    "adapted": {
+      "zh": "按家人口味调整盐糖；过敏和饮食限制请先核对原料。",
+      "en": "Adjust salt and sugar to taste; check ingredients against household dietary restrictions."
+    },
+    "orig": {
+      "zh": "经典家常做法：蒜蓉炒西兰花",
+      "en": "Classic home-style Garlic Stir-Fried Broccoli"
+    },
+    "safeNote": {
+      "zh": "核对原料与家人饮食限制",
+      "en": "Check ingredients and household restrictions"
+    },
+    "favKeywords": [
+      "蒜蓉炒西兰花",
+      "西兰花",
+      "蒜",
+      "盐",
+      "食用油"
+    ],
+    "steps": [
+      {
+        "badge": {
+          "zh": "第1步",
+          "en": "Step 1"
+        },
+        "title": {
+          "zh": "备菜焯水",
+          "en": "Prep and blanch"
+        },
+        "desc": {
+          "zh": "西兰花洗净切小朵，沸水焯1分钟；蒜切末。",
+          "en": "Wash and cut broccoli; blanch 1 minute. Mince garlic."
+        },
+        "hasTimer": false
+      },
+      {
+        "badge": {
+          "zh": "第2步",
+          "en": "Step 2"
+        },
+        "title": {
+          "zh": "蒜香快炒",
+          "en": "Quick stir-fry"
+        },
+        "desc": {
+          "zh": "热油小火炒香蒜末，加入西兰花大火炒1分钟，加盐出锅。",
+          "en": "Gently fry garlic in oil; add broccoli, stir-fry 1 minute and salt to taste."
+        },
+        "hasTimer": true
+      }
+    ],
+    "bento": {
+      "veg": 40,
+      "pro": 40,
+      "carb": 20
+    }
+  },
+  {
+    "id": "r6",
+    "category": "main",
+    "mood": "hearty",
+    "time": "45m",
+    "timerMin": 45,
+    "source": "家常菜 / Home cooking",
+    "emoji": "🥩",
+    "asset_key": "dishes/tomato_beef.png",
+    "title": {
+      "zh": "番茄土豆炖牛腩",
+      "en": "Tomato & Potato Beef Brisket Stew"
+    },
+    "tag": {
+      "zh": "家常单菜",
+      "en": "Home-style dish"
+    },
+    "ingredients": [
+      {
+        "id": "beef",
+        "name": {
+          "zh": "牛腩",
+          "en": "Beef brisket"
+        },
+        "qty": {
+          "metric": "500g",
+          "imperial": "1.1 lb"
+        }
+      },
+      {
+        "id": "tomato",
+        "name": {
+          "zh": "番茄",
+          "en": "Tomatoes"
+        },
+        "qty": {
+          "metric": "2个",
+          "imperial": "2 pcs"
+        }
+      },
+      {
+        "id": "potato",
+        "name": {
+          "zh": "土豆",
+          "en": "Potato"
+        },
+        "qty": {
+          "metric": "1个",
+          "imperial": "1 pc"
+        }
+      },
+      {
+        "id": "ginger",
+        "name": {
+          "zh": "姜",
+          "en": "Ginger"
+        },
+        "qty": {
+          "metric": "10g",
+          "imperial": "⅓ oz"
+        }
+      },
+      {
+        "id": "salt",
+        "name": {
+          "zh": "盐",
+          "en": "Salt"
+        },
+        "qty": {
+          "metric": "3g",
+          "imperial": "½ tsp"
+        }
+      },
+      {
+        "id": "water",
+        "name": {
+          "zh": "清水",
+          "en": "Water"
+        },
+        "qty": {
+          "metric": "500ml",
+          "imperial": "2 cups"
+        }
+      }
+    ],
+    "prepList": [
+      {
+        "zh": "牛腩切块焯水洗净，番茄土豆切块。",
+        "en": "Cube and blanch beef, rinse; chop tomatoes and potato."
+      }
+    ],
+    "antiFail": {
+      "zh": "45分钟按压力锅估算；普通锅需延长至牛腩软烂。",
+      "en": "45 minutes assumes a pressure cooker; a regular pot needs longer until beef is tender."
+    },
+    "adapted": {
+      "zh": "按家人口味调整盐糖；过敏和饮食限制请先核对原料。",
+      "en": "Adjust salt and sugar to taste; check ingredients against household dietary restrictions."
+    },
+    "orig": {
+      "zh": "经典家常做法：番茄土豆炖牛腩",
+      "en": "Classic home-style Tomato & Potato Beef Brisket Stew"
+    },
+    "safeNote": {
+      "zh": "核对原料与家人饮食限制",
+      "en": "Check ingredients and household restrictions"
+    },
+    "favKeywords": [
+      "番茄土豆炖牛腩",
+      "牛腩",
+      "番茄",
+      "土豆",
+      "姜",
+      "盐",
+      "清水"
+    ],
+    "steps": [
+      {
+        "badge": {
+          "zh": "第1步",
+          "en": "Step 1"
+        },
+        "title": {
+          "zh": "备料焯肉",
+          "en": "Prep and blanch beef"
+        },
+        "desc": {
+          "zh": "牛腩切块焯水洗净，番茄土豆切块。",
+          "en": "Cube and blanch beef, rinse; chop tomatoes and potato."
+        },
+        "hasTimer": false
+      },
+      {
+        "badge": {
+          "zh": "第2步",
+          "en": "Step 2"
+        },
+        "title": {
+          "zh": "压力炖煮",
+          "en": "Pressure cook"
+        },
+        "desc": {
+          "zh": "牛腩、番茄、姜和水入压力锅，按设备指引高压炖25分钟。",
+          "en": "Pressure cook beef, tomatoes, ginger and water for 25 minutes following appliance instructions."
+        },
+        "hasTimer": true
+      },
+      {
+        "badge": {
+          "zh": "第3步",
+          "en": "Step 3"
+        },
+        "title": {
+          "zh": "加土豆炖软",
+          "en": "Finish potato"
+        },
+        "desc": {
+          "zh": "安全泄压后加土豆和盐，开盖煮至土豆软、牛腩嫩。",
+          "en": "Release pressure safely; add potato and salt, simmer uncovered until tender."
+        },
+        "hasTimer": false
+      }
+    ],
+    "bento": {
+      "veg": 40,
+      "pro": 40,
+      "carb": 20
+    }
+  },
+  {
+    "id": "d1",
+    "category": "dessert",
+    "mood": "light",
+    "time": "35m",
+    "timerMin": 35,
+    "source": "家常菜 / Home cooking",
+    "emoji": "🍐",
+    "asset_key": "dishes/pear_tremella.png",
+    "title": {
+      "zh": "冰糖雪梨银耳羹",
+      "en": "Rock Sugar Pear & Snow Fungus Soup"
+    },
+    "tag": {
+      "zh": "家常单菜",
+      "en": "Home-style dish"
+    },
+    "ingredients": [
+      {
+        "id": "pear",
+        "name": {
+          "zh": "雪梨",
+          "en": "Pear"
+        },
+        "qty": {
+          "metric": "1个",
+          "imperial": "1 pc"
+        }
+      },
+      {
+        "id": "tremella",
+        "name": {
+          "zh": "鲜银耳",
+          "en": "Fresh snow fungus"
+        },
+        "qty": {
+          "metric": "100g",
+          "imperial": "3.5 oz"
+        }
+      },
+      {
+        "id": "sugar",
+        "name": {
+          "zh": "冰糖",
+          "en": "Rock sugar"
+        },
+        "qty": {
+          "metric": "15g",
+          "imperial": "½ oz"
+        }
+      },
+      {
+        "id": "water",
+        "name": {
+          "zh": "清水",
+          "en": "Water"
+        },
+        "qty": {
+          "metric": "800ml",
+          "imperial": "3⅓ cups"
+        }
+      }
+    ],
+    "prepList": [
+      {
+        "zh": "鲜银耳洗净去硬蒂撕小朵，雪梨去核切块。",
+        "en": "Wash fresh fungus, remove tough base and tear small; core and dice pear."
+      }
+    ],
+    "antiFail": {
+      "zh": "使用鲜银耳；干银耳需另计泡发时间。",
+      "en": "Use fresh fungus; dried fungus requires extra soaking time."
+    },
+    "adapted": {
+      "zh": "按家人口味调整盐糖；过敏和饮食限制请先核对原料。",
+      "en": "Adjust salt and sugar to taste; check ingredients against household dietary restrictions."
+    },
+    "orig": {
+      "zh": "经典家常做法：冰糖雪梨银耳羹",
+      "en": "Classic home-style Rock Sugar Pear & Snow Fungus Soup"
+    },
+    "safeNote": {
+      "zh": "核对原料与家人饮食限制",
+      "en": "Check ingredients and household restrictions"
+    },
+    "favKeywords": [
+      "冰糖雪梨银耳羹",
+      "雪梨",
+      "鲜银耳",
+      "冰糖",
+      "清水"
+    ],
+    "steps": [
+      {
+        "badge": {
+          "zh": "第1步",
+          "en": "Step 1"
+        },
+        "title": {
+          "zh": "洗切材料",
+          "en": "Prepare ingredients"
+        },
+        "desc": {
+          "zh": "鲜银耳洗净去硬蒂撕小朵，雪梨去核切块。",
+          "en": "Wash fresh fungus, remove tough base and tear small; core and dice pear."
+        },
+        "hasTimer": false
+      },
+      {
+        "badge": {
+          "zh": "第2步",
+          "en": "Step 2"
+        },
+        "title": {
+          "zh": "煮出胶质",
+          "en": "Simmer"
+        },
+        "desc": {
+          "zh": "银耳和水煮开转小火煮20分钟。",
+          "en": "Bring fungus and water to boil; simmer 20 minutes."
+        },
+        "hasTimer": true
+      },
+      {
+        "badge": {
+          "zh": "第3步",
+          "en": "Step 3"
+        },
+        "title": {
+          "zh": "加入雪梨冰糖",
+          "en": "Add pear and sugar"
+        },
+        "desc": {
+          "zh": "加入梨和冰糖再煮10分钟至软。",
+          "en": "Add pear and sugar; simmer another 10 minutes until soft."
+        },
+        "hasTimer": false
+      }
+    ],
+    "sweetness": 30
+  },
+  {
+    "id": "d2",
+    "category": "dessert",
+    "mood": "fast",
+    "time": "20m",
+    "timerMin": 20,
+    "source": "家常菜 / Home cooking",
+    "emoji": "🥛",
+    "asset_key": "dishes/double_skin_milk.png",
+    "title": {
+      "zh": "顺德双皮奶",
+      "en": "Shunde Double-Skin Milk Pudding"
+    },
+    "tag": {
+      "zh": "家常单菜",
+      "en": "Home-style dish"
+    },
+    "ingredients": [
+      {
+        "id": "milk",
+        "name": {
+          "zh": "全脂牛奶",
+          "en": "Whole milk"
+        },
+        "qty": {
+          "metric": "400ml",
+          "imperial": "1⅔ cups"
+        }
+      },
+      {
+        "id": "eggwhite",
+        "name": {
+          "zh": "蛋清",
+          "en": "Egg whites"
+        },
+        "qty": {
+          "metric": "2个",
+          "imperial": "2 pcs"
+        }
+      },
+      {
+        "id": "sugar",
+        "name": {
+          "zh": "白糖",
+          "en": "Sugar"
+        },
+        "qty": {
+          "metric": "20g",
+          "imperial": "¾ oz"
+        }
+      }
+    ],
+    "prepList": [
+      {
+        "zh": "牛奶加热至冒热气分装两碗，放凉形成奶皮。",
+        "en": "Heat milk until steaming, divide into two bowls and cool to form skins."
+      }
+    ],
+    "antiFail": {
+      "zh": "蛋清只搅散不打发，小火蒸避免蜂窝。",
+      "en": "Do not whip whites; gentle steam avoids bubbles."
+    },
+    "adapted": {
+      "zh": "按家人口味调整盐糖；过敏和饮食限制请先核对原料。",
+      "en": "Adjust salt and sugar to taste; check ingredients against household dietary restrictions."
+    },
+    "orig": {
+      "zh": "经典家常做法：顺德双皮奶",
+      "en": "Classic home-style Shunde Double-Skin Milk Pudding"
+    },
+    "safeNote": {
+      "zh": "核对原料与家人饮食限制",
+      "en": "Check ingredients and household restrictions"
+    },
+    "favKeywords": [
+      "顺德双皮奶",
+      "全脂牛奶",
+      "蛋清",
+      "白糖"
+    ],
+    "steps": [
+      {
+        "badge": {
+          "zh": "第1步",
+          "en": "Step 1"
+        },
+        "title": {
+          "zh": "形成奶皮",
+          "en": "Form milk skin"
+        },
+        "desc": {
+          "zh": "牛奶加热至冒热气分装两碗，放凉形成奶皮。",
+          "en": "Heat milk until steaming, divide into two bowls and cool to form skins."
+        },
+        "hasTimer": false
+      },
+      {
+        "badge": {
+          "zh": "第2步",
+          "en": "Step 2"
+        },
+        "title": {
+          "zh": "混合奶液",
+          "en": "Mix custard"
+        },
+        "desc": {
+          "zh": "挑开奶皮倒出大部分牛奶，拌入糖和蛋清过筛，沿碗边倒回奶皮下。",
+          "en": "Lift skins, pour most milk out, mix with sugar and whites, strain and pour beneath skins."
+        },
+        "hasTimer": true
+      },
+      {
+        "badge": {
+          "zh": "第3步",
+          "en": "Step 3"
+        },
+        "title": {
+          "zh": "蒸至凝固",
+          "en": "Steam until set"
+        },
+        "desc": {
+          "zh": "碗盖盘隔水小火蒸10分钟，关火焖3分钟至完全凝固。",
+          "en": "Cover bowls and gently steam 10 minutes; rest covered 3 minutes until fully set."
+        },
+        "hasTimer": false
+      }
+    ],
+    "sweetness": 30
+  },
+  {
+    "id": "f_cny",
+    "category": "festival",
+    "mood": "hearty",
+    "time": "50m",
+    "timerMin": 50,
+    "source": "家常菜 / Home cooking",
+    "emoji": "🥓",
+    "asset_key": "dishes/braised_pork.png",
+    "title": {
+      "zh": "家常红烧肉",
+      "en": "Classic Braised Pork Belly"
+    },
+    "tag": {
+      "zh": "家常单菜",
+      "en": "Home-style dish"
+    },
+    "ingredients": [
+      {
+        "id": "porkbelly",
+        "name": {
+          "zh": "五花肉",
+          "en": "Pork belly"
+        },
+        "qty": {
+          "metric": "500g",
+          "imperial": "1.1 lb"
+        }
+      },
+      {
+        "id": "sugar",
+        "name": {
+          "zh": "冰糖",
+          "en": "Rock sugar"
+        },
+        "qty": {
+          "metric": "20g",
+          "imperial": "¾ oz"
+        }
+      },
+      {
+        "id": "soy",
+        "name": {
+          "zh": "生抽",
+          "en": "Soy sauce"
+        },
+        "qty": {
+          "metric": "20ml",
+          "imperial": "4 tsp"
+        }
+      },
+      {
+        "id": "darksoy",
+        "name": {
+          "zh": "老抽",
+          "en": "Dark soy sauce"
+        },
+        "qty": {
+          "metric": "5ml",
+          "imperial": "1 tsp"
+        }
+      },
+      {
+        "id": "ginger",
+        "name": {
+          "zh": "姜",
+          "en": "Ginger"
+        },
+        "qty": {
+          "metric": "10g",
+          "imperial": "⅓ oz"
+        }
+      },
+      {
+        "id": "wine",
+        "name": {
+          "zh": "料酒",
+          "en": "Cooking wine"
+        },
+        "qty": {
+          "metric": "15ml",
+          "imperial": "1 tbsp"
+        }
+      },
+      {
+        "id": "water",
+        "name": {
+          "zh": "热水",
+          "en": "Hot water"
+        },
+        "qty": {
+          "metric": "600ml",
+          "imperial": "2½ cups"
+        }
+      }
+    ],
+    "prepList": [
+      {
+        "zh": "五花肉切块冷水下锅焯去浮沫，洗净沥干。",
+        "en": "Cube pork, blanch from cold water, skim and drain."
+      }
+    ],
+    "antiFail": {
+      "zh": "糖色浅琥珀即可，深褐色会苦；肉未软则继续炖。",
+      "en": "Stop caramel at pale amber; dark caramel is bitter. Extend cooking if needed."
+    },
+    "adapted": {
+      "zh": "按家人口味调整盐糖；过敏和饮食限制请先核对原料。",
+      "en": "Adjust salt and sugar to taste; check ingredients against household dietary restrictions."
+    },
+    "orig": {
+      "zh": "经典家常做法：家常红烧肉",
+      "en": "Classic home-style Classic Braised Pork Belly"
+    },
+    "safeNote": {
+      "zh": "核对原料与家人饮食限制",
+      "en": "Check ingredients and household restrictions"
+    },
+    "favKeywords": [
+      "家常红烧肉",
+      "五花肉",
+      "冰糖",
+      "生抽",
+      "老抽",
+      "姜",
+      "料酒",
+      "热水"
+    ],
+    "steps": [
+      {
+        "badge": {
+          "zh": "第1步",
+          "en": "Step 1"
+        },
+        "title": {
+          "zh": "焯肉",
+          "en": "Blanch pork"
+        },
+        "desc": {
+          "zh": "五花肉切块冷水下锅焯去浮沫，洗净沥干。",
+          "en": "Cube pork, blanch from cold water, skim and drain."
+        },
+        "hasTimer": false
+      },
+      {
+        "badge": {
+          "zh": "第2步",
+          "en": "Step 2"
+        },
+        "title": {
+          "zh": "炒糖色",
+          "en": "Caramelize"
+        },
+        "desc": {
+          "zh": "肉块煎出油脂，加冰糖炒至浅琥珀色，放姜和料酒。",
+          "en": "Render pork fat, add sugar until pale amber; add ginger and wine."
+        },
+        "hasTimer": true
+      },
+      {
+        "badge": {
+          "zh": "第3步",
+          "en": "Step 3"
+        },
+        "title": {
+          "zh": "慢炖收汁",
+          "en": "Braise and reduce"
+        },
+        "desc": {
+          "zh": "加生抽、老抽和热水，小火炖40分钟至肉软，再收汁。",
+          "en": "Add both soy sauces and hot water; simmer 40 minutes until tender, then reduce."
+        },
+        "hasTimer": false
+      }
+    ],
+    "sweetness": 30,
+    "region": "cn",
+    "festId": "cny",
+    "daysToFest": 1,
+    "badge": {
+      "zh": "🧧 距春节 1 天 · 团圆限定",
+      "en": "🧧 1d to Lunar New Year"
+    },
+    "skinName": {
+      "zh": "春节朱红金箔装扮",
+      "en": "CNY Vermilion Gold"
+    },
+    "fxEmojis": [
+      "🏮",
+      "🧧",
+      "🎆",
+      "🎊",
+      "✨",
+      "🍊"
+    ]
+  },
+  {
+    "id": "f_qingming",
+    "category": "festival",
+    "mood": "light",
+    "time": "30m",
+    "timerMin": 30,
+    "source": "家常菜 / Home cooking",
+    "emoji": "🍡",
+    "asset_key": "dishes/qingtuan.png",
+    "title": {
+      "zh": "豆沙青团",
+      "en": "Sweet Red Bean Qingtuan"
+    },
+    "tag": {
+      "zh": "家常单菜",
+      "en": "Home-style dish"
+    },
+    "ingredients": [
+      {
+        "id": "glutinous",
+        "name": {
+          "zh": "糯米粉",
+          "en": "Glutinous rice flour"
+        },
+        "qty": {
+          "metric": "200g",
+          "imperial": "7 oz"
+        }
+      },
+      {
+        "id": "mugwort",
+        "name": {
+          "zh": "熟艾草泥",
+          "en": "Cooked mugwort puree"
+        },
+        "qty": {
+          "metric": "120g",
+          "imperial": "4 oz"
+        }
+      },
+      {
+        "id": "redbean",
+        "name": {
+          "zh": "豆沙馅",
+          "en": "Red bean paste"
+        },
+        "qty": {
+          "metric": "150g",
+          "imperial": "5 oz"
+        }
+      },
+      {
+        "id": "water",
+        "name": {
+          "zh": "热水",
+          "en": "Hot water"
+        },
+        "qty": {
+          "metric": "50ml",
+          "imperial": "3 tbsp"
+        }
+      },
+      {
+        "id": "oil",
+        "name": {
+          "zh": "植物油",
+          "en": "Vegetable oil"
+        },
+        "qty": {
+          "metric": "5ml",
+          "imperial": "1 tsp"
+        }
+      }
+    ],
+    "prepList": [
+      {
+        "zh": "熟艾草泥与糯米粉混合，逐次加热水揉成柔软面团。",
+        "en": "Mix cooked mugwort puree with flour; gradually add hot water to form soft dough."
+      }
+    ],
+    "antiFail": {
+      "zh": "水分逐次加，面团柔软不流动即可。",
+      "en": "Add water gradually for soft, non-runny dough."
+    },
+    "adapted": {
+      "zh": "按家人口味调整盐糖；过敏和饮食限制请先核对原料。",
+      "en": "Adjust salt and sugar to taste; check ingredients against household dietary restrictions."
+    },
+    "orig": {
+      "zh": "经典家常做法：豆沙青团",
+      "en": "Classic home-style Sweet Red Bean Qingtuan"
+    },
+    "safeNote": {
+      "zh": "核对原料与家人饮食限制",
+      "en": "Check ingredients and household restrictions"
+    },
+    "favKeywords": [
+      "豆沙青团",
+      "糯米粉",
+      "熟艾草泥",
+      "豆沙馅",
+      "热水",
+      "植物油"
+    ],
+    "steps": [
+      {
+        "badge": {
+          "zh": "第1步",
+          "en": "Step 1"
+        },
+        "title": {
+          "zh": "揉面",
+          "en": "Knead dough"
+        },
+        "desc": {
+          "zh": "熟艾草泥与糯米粉混合，逐次加热水揉成柔软面团。",
+          "en": "Mix cooked mugwort puree with flour; gradually add hot water to form soft dough."
+        },
+        "hasTimer": false
+      },
+      {
+        "badge": {
+          "zh": "第2步",
+          "en": "Step 2"
+        },
+        "title": {
+          "zh": "包豆沙",
+          "en": "Fill"
+        },
+        "desc": {
+          "zh": "分成6份压扁包豆沙，收口捏紧。",
+          "en": "Divide into six, flatten, fill with bean paste and seal."
+        },
+        "hasTimer": true
+      },
+      {
+        "badge": {
+          "zh": "第3步",
+          "en": "Step 3"
+        },
+        "title": {
+          "zh": "蒸熟刷油",
+          "en": "Steam and oil"
+        },
+        "desc": {
+          "zh": "垫油纸上汽蒸15分钟至熟透，趁热刷薄油。",
+          "en": "Steam on parchment for 15 minutes until fully cooked; lightly oil while hot."
+        },
+        "hasTimer": false
+      }
+    ],
+    "sweetness": 30,
+    "region": "cn",
+    "festId": "qingming",
+    "daysToFest": 1,
+    "badge": {
+      "zh": "🌿 距清明 1 天 · 时令限定",
+      "en": "🌿 1d to Qingming"
+    },
+    "skinName": {
+      "zh": "清明青黛艾草装扮",
+      "en": "Qingming Spring Jade"
+    },
+    "fxEmojis": [
+      "🍃",
+      "🌿",
+      "💧",
+      "🌱",
+      "🍵"
+    ]
+  },
+  {
+    "id": "f_xmas",
+    "category": "festival",
+    "mood": "fast",
+    "time": "25m",
+    "timerMin": 25,
+    "source": "家常菜 / Home cooking",
+    "emoji": "🍪",
+    "asset_key": "dishes/butter_cookies.png",
+    "title": {
+      "zh": "黄油曲奇饼干",
+      "en": "Classic Butter Cookies"
+    },
+    "tag": {
+      "zh": "家常单菜",
+      "en": "Home-style dish"
+    },
+    "ingredients": [
+      {
+        "id": "butter",
+        "name": {
+          "zh": "黄油",
+          "en": "Butter"
+        },
+        "qty": {
+          "metric": "100g",
+          "imperial": "3.5 oz"
+        }
+      },
+      {
+        "id": "flour",
+        "name": {
+          "zh": "低筋面粉",
+          "en": "Cake flour"
+        },
+        "qty": {
+          "metric": "150g",
+          "imperial": "5 oz"
+        }
+      },
+      {
+        "id": "sugar",
+        "name": {
+          "zh": "白糖",
+          "en": "Sugar"
+        },
+        "qty": {
+          "metric": "40g",
+          "imperial": "1.4 oz"
+        }
+      },
+      {
+        "id": "milk",
+        "name": {
+          "zh": "牛奶",
+          "en": "Milk"
+        },
+        "qty": {
+          "metric": "20ml",
+          "imperial": "4 tsp"
+        }
+      }
+    ],
+    "prepList": [
+      {
+        "zh": "烤箱预热170°C；软化黄油加糖搅至顺滑。",
+        "en": "Preheat oven to 170°C; beat softened butter with sugar until smooth."
+      }
+    ],
+    "antiFail": {
+      "zh": "黄油应软化而非融化，饼干放凉才酥。",
+      "en": "Soften butter without melting; cookies firm as they cool."
+    },
+    "adapted": {
+      "zh": "按家人口味调整盐糖；过敏和饮食限制请先核对原料。",
+      "en": "Adjust salt and sugar to taste; check ingredients against household dietary restrictions."
+    },
+    "orig": {
+      "zh": "经典家常做法：黄油曲奇饼干",
+      "en": "Classic home-style Classic Butter Cookies"
+    },
+    "safeNote": {
+      "zh": "核对原料与家人饮食限制",
+      "en": "Check ingredients and household restrictions"
+    },
+    "favKeywords": [
+      "黄油曲奇饼干",
+      "黄油",
+      "低筋面粉",
+      "白糖",
+      "牛奶"
+    ],
+    "steps": [
+      {
+        "badge": {
+          "zh": "第1步",
+          "en": "Step 1"
+        },
+        "title": {
+          "zh": "预热拌料",
+          "en": "Preheat and mix"
+        },
+        "desc": {
+          "zh": "烤箱预热170°C；软化黄油加糖搅至顺滑。",
+          "en": "Preheat oven to 170°C; beat softened butter with sugar until smooth."
+        },
+        "hasTimer": false
+      },
+      {
+        "badge": {
+          "zh": "第2步",
+          "en": "Step 2"
+        },
+        "title": {
+          "zh": "挤花",
+          "en": "Pipe cookies"
+        },
+        "desc": {
+          "zh": "分次加牛奶，再拌入面粉，装裱花袋挤在油纸上。",
+          "en": "Gradually mix in milk, then flour; pipe onto parchment."
+        },
+        "hasTimer": true
+      },
+      {
+        "badge": {
+          "zh": "第3步",
+          "en": "Step 3"
+        },
+        "title": {
+          "zh": "烘烤",
+          "en": "Bake"
+        },
+        "desc": {
+          "zh": "170°C烤15分钟至边缘微金黄，放凉定型。",
+          "en": "Bake at 170°C for 15 minutes until lightly golden at edges; cool to set."
+        },
+        "hasTimer": false
+      }
+    ],
+    "sweetness": 30,
+    "region": "west",
+    "festId": "xmas",
+    "daysToFest": 2,
+    "badge": {
+      "zh": "🎄 距圣诞 2 天 · 烘焙限定",
+      "en": "🎄 2d to Christmas"
+    },
+    "skinName": {
+      "zh": "圣诞松绿红白缎带",
+      "en": "Christmas Pine Ribbon"
+    },
+    "fxEmojis": [
+      "❄️",
+      "🎄",
+      "⛄",
+      "✨",
+      "🔔",
+      "🎁"
+    ]
+  },
+  {
+    "id": "f_halloween",
+    "category": "festival",
+    "mood": "light",
+    "time": "25m",
+    "timerMin": 25,
+    "source": "家常菜 / Home cooking",
+    "emoji": "🎃",
+    "asset_key": "dishes/pumpkin_soup.png",
+    "title": {
+      "zh": "奶油南瓜浓汤",
+      "en": "Creamy Roasted Pumpkin Soup"
+    },
+    "tag": {
+      "zh": "家常单菜",
+      "en": "Home-style dish"
+    },
+    "ingredients": [
+      {
+        "id": "pumpkin",
+        "name": {
+          "zh": "南瓜",
+          "en": "Pumpkin"
+        },
+        "qty": {
+          "metric": "400g",
+          "imperial": "14 oz"
+        }
+      },
+      {
+        "id": "cream",
+        "name": {
+          "zh": "淡奶油",
+          "en": "Cream"
+        },
+        "qty": {
+          "metric": "50ml",
+          "imperial": "3 tbsp"
+        }
+      },
+      {
+        "id": "water",
+        "name": {
+          "zh": "热水",
+          "en": "Hot water"
+        },
+        "qty": {
+          "metric": "300ml",
+          "imperial": "1¼ cups"
+        }
+      },
+      {
+        "id": "oil",
+        "name": {
+          "zh": "橄榄油",
+          "en": "Olive oil"
+        },
+        "qty": {
+          "metric": "10ml",
+          "imperial": "2 tsp"
+        }
+      },
+      {
+        "id": "salt",
+        "name": {
+          "zh": "盐",
+          "en": "Salt"
+        },
+        "qty": {
+          "metric": "2g",
+          "imperial": "⅓ tsp"
+        }
+      },
+      {
+        "id": "pepper",
+        "name": {
+          "zh": "黑胡椒",
+          "en": "Black pepper"
+        },
+        "qty": {
+          "metric": "1g",
+          "imperial": "¼ tsp"
+        }
+      }
+    ],
+    "prepList": [
+      {
+        "zh": "烤箱预热220°C，南瓜去皮去籽切1厘米小块。",
+        "en": "Preheat oven to 220°C; peel, deseed and cut pumpkin into 1 cm cubes."
+      }
+    ],
+    "antiFail": {
+      "zh": "热汤搅打须使用可处理热液体的设备，勿密封滚烫液体。",
+      "en": "Use a blender rated for hot liquids; never seal boiling soup."
+    },
+    "adapted": {
+      "zh": "按家人口味调整盐糖；过敏和饮食限制请先核对原料。",
+      "en": "Adjust salt and sugar to taste; check ingredients against household dietary restrictions."
+    },
+    "orig": {
+      "zh": "经典家常做法：奶油南瓜浓汤",
+      "en": "Classic home-style Creamy Roasted Pumpkin Soup"
+    },
+    "safeNote": {
+      "zh": "核对原料与家人饮食限制",
+      "en": "Check ingredients and household restrictions"
+    },
+    "favKeywords": [
+      "奶油南瓜浓汤",
+      "南瓜",
+      "淡奶油",
+      "热水",
+      "橄榄油",
+      "盐",
+      "黑胡椒"
+    ],
+    "steps": [
+      {
+        "badge": {
+          "zh": "第1步",
+          "en": "Step 1"
+        },
+        "title": {
+          "zh": "切块预热",
+          "en": "Chop and preheat"
+        },
+        "desc": {
+          "zh": "烤箱预热220°C，南瓜去皮去籽切1厘米小块。",
+          "en": "Preheat oven to 220°C; peel, deseed and cut pumpkin into 1 cm cubes."
+        },
+        "hasTimer": false
+      },
+      {
+        "badge": {
+          "zh": "第2步",
+          "en": "Step 2"
+        },
+        "title": {
+          "zh": "烤软",
+          "en": "Roast"
+        },
+        "desc": {
+          "zh": "南瓜拌橄榄油烤15分钟至软，必要时延长。",
+          "en": "Toss pumpkin with oil and roast 15 minutes until tender, extending if needed."
+        },
+        "hasTimer": true
+      },
+      {
+        "badge": {
+          "zh": "第3步",
+          "en": "Step 3"
+        },
+        "title": {
+          "zh": "打汤调味",
+          "en": "Blend soup"
+        },
+        "desc": {
+          "zh": "南瓜与热水打细回锅，加入奶油、盐和胡椒，小火煮热。",
+          "en": "Blend pumpkin with hot water, return to pan, add cream, salt and pepper; warm gently."
+        },
+        "hasTimer": false
+      }
+    ],
+    "sweetness": 0,
+    "region": "west",
+    "festId": "halloween",
+    "daysToFest": 1,
+    "badge": {
+      "zh": "🎃 距万圣节 1 天 · 派对限定",
+      "en": "🎃 1d to Halloween"
+    },
+    "skinName": {
+      "zh": "万圣节南瓜幽灵装扮",
+      "en": "Halloween Pumpkin Glow"
+    },
+    "fxEmojis": [
+      "🎃",
+      "👻",
+      "🦇",
+      "🍬",
+      "🕷️",
+      "✨"
+    ]
+  }
+]

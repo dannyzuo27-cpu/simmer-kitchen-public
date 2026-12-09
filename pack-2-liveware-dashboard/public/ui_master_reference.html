@@ -1,0 +1,2188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ChefClaw · 现代触感空间风厨房看板</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-env: #EEF1F4;
+      --paper: #FDFBF7;
+      --ink-primary: #1E2022;
+      --ink-muted: #64748B;
+      --stamp-red: #D94832;
+      --stamp-green: #1F6F54;
+      --fest-accent: #D94832;
+      --fest-ribbon: repeating-linear-gradient(45deg, #B91C1C 0 8px, #D97706 8px 16px);
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+      background-color: var(--bg-env);
+      color: var(--ink-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .press { transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.12s ease; }
+    .press:active { transform: scale(0.96); opacity: 0.9; }
+
+    /* 冷冽冰箱纵深空间材质 */
+    .fridge-cavity {
+      background: linear-gradient(180deg, #F0F7FF 0%, #FFFFFF 36%, #F4F8FC 100%);
+      box-shadow:
+        inset 0 12px 24px -10px rgba(15, 23, 42, 0.12),
+        inset 0 2px 6px rgba(148, 163, 184, 0.16),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.9),
+        0 6px 20px -8px rgba(15, 23, 42, 0.08);
+    }
+
+    .fridge-led-glow {
+      background: radial-gradient(ellipse 70% 100% at 50% 0%, rgba(255, 255, 255, 0.95) 0%, rgba(224, 242, 254, 0.45) 55%, transparent 100%);
+    }
+
+    .glass-shelf {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(226, 238, 249, 0.55) 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 3px 6px -2px rgba(15, 23, 42, 0.1);
+    }
+
+    .acrylic-box {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(248, 251, 255, 0.78) 100%);
+      border: 1px solid rgba(203, 213, 225, 0.75);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 1),
+        0 3px 8px -3px rgba(15, 23, 42, 0.08);
+    }
+
+    /* 常温干货与速食木质哑光柜 */
+    .pantry-shelf {
+      background: linear-gradient(180deg, #F5EFE6 0%, #EDE4D7 100%);
+      border: 1px solid rgba(180, 155, 125, 0.45);
+      box-shadow: inset 0 2px 6px rgba(120, 90, 60, 0.08);
+    }
+
+    /* 温暖热敏纸出餐小票材质 */
+    .thermal-ticket {
+      background-color: var(--paper);
+      background-image: radial-gradient(rgba(30, 32, 34, 0.03) 1px, transparent 0);
+      background-size: 12px 12px;
+      box-shadow:
+        0 14px 28px -12px rgba(15, 23, 42, 0.18),
+        0 2px 6px -1px rgba(15, 23, 42, 0.06);
+    }
+
+    .serrated-bottom {
+      height: 10px;
+      width: 100%;
+      background:
+        linear-gradient(-45deg, transparent 5px, var(--paper) 0) 0 0 / 10px 10px repeat-x,
+        linear-gradient(45deg, transparent 5px, var(--paper) 0) 0 0 / 10px 10px repeat-x;
+      filter: drop-shadow(0 4px 3px rgba(15, 23, 42, 0.08));
+    }
+
+    .metal-clip {
+      background: linear-gradient(180deg, #E2E8F0 0%, #94A3B8 48%, #CBD5E1 100%);
+      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    .stamp-red {
+      border: 1px solid rgba(217, 72, 50, 0.45);
+      color: var(--stamp-red);
+      background: rgba(217, 72, 50, 0.07);
+    }
+
+    .stamp-green {
+      border: 1px solid rgba(31, 111, 84, 0.35);
+      color: var(--stamp-green);
+      background: rgba(31, 111, 84, 0.07);
+    }
+
+    /* 嵌入式暗色 LCD 计时屏 */
+    .lcd-panel {
+      background: #171A1C;
+      box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    /* 节日限定主题色条 */
+    [data-festival="cny"] .festival-ribbon { background: repeating-linear-gradient(45deg, #B91C1C 0 10px, #D97706 10px 18px); }
+    [data-festival="qingming"] .festival-ribbon { background: repeating-linear-gradient(45deg, #2D6A4F 0 10px, #74C69D 10px 18px); }
+    [data-festival="midautumn"] .festival-ribbon { background: repeating-linear-gradient(45deg, #1E3A5F 0 10px, #D97706 10px 18px); }
+    [data-festival="xmas"] .festival-ribbon { background: repeating-linear-gradient(45deg, #166534 0 10px, #DC2626 10px 18px, #FDFBF7 18px 22px); }
+    [data-festival="halloween"] .festival-ribbon { background: repeating-linear-gradient(45deg, #EA580C 0 10px, #1E1B4B 10px 20px); }
+    [data-festival="thanksgiving"] .festival-ribbon { background: repeating-linear-gradient(45deg, #9A3412 0 10px, #D97706 10px 18px); }
+
+    /* 一次性节日飘落动效 (5~8秒后自动清空) */
+    @keyframes festFall {
+      0% { transform: translate3d(0, -30px, 0) rotate(0deg); opacity: 0; }
+      12% { opacity: 0.92; }
+      85% { opacity: 0.85; }
+      100% { transform: translate3d(var(--drift, 18px), 840px, 0) rotate(var(--rot, 240deg)); opacity: 0; }
+    }
+    .fest-drop {
+      position: absolute;
+      top: -28px;
+      user-select: none;
+      pointer-events: none;
+      animation: festFall var(--dur, 5.2s) cubic-bezier(0.25, 0.46, 0.45, 0.94) var(--delay, 0s) 1 forwards;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .sheet-up { animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1); }
+
+    @keyframes ticketFeed {
+      0% { transform: translateY(-6px); opacity: 0.7; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    .ticket-print { animation: ticketFeed 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
+  </style>
+</head>
+<body class="antialiased bg-[#EEF1F4] flex justify-center min-h-[100dvh] overflow-hidden">
+
+  <!-- 纯净全屏移动端 App 容器 -->
+  <div id="phone-shell" class="relative w-full max-w-[430px] h-[100dvh] bg-[#EEF1F4] overflow-hidden flex flex-col shadow-[0_0_40px_rgba(15,23,42,0.08)]">
+
+    <!-- 节日一次性飘落特效层（不挡点击） -->
+    <div id="festival-fx-layer" class="pointer-events-none absolute inset-0 z-50 overflow-hidden"></div>
+
+    <!-- 节日顶部细饰条（仅临近节日时显示） -->
+    <div id="festival-top-ribbon" class="shrink-0"></div>
+
+    <!-- 顶部极简工业感栏 -->
+    <header class="px-5 pt-3.5 pb-2.5 flex items-center justify-between bg-[#EEF1F4] border-b border-slate-300/50 shrink-0">
+      <div class="min-w-0 flex-1 pr-2">
+        <div id="page-title-wrap"></div>
+        <div class="mt-1" id="streak-pill"></div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- 家庭成员与最爱入口 -->
+        <button
+          onclick="openSheet('diners')"
+          class="flex items-center gap-1.5 pl-2 pr-2.5 py-1.5 rounded-full bg-white/85 border border-slate-300/70 shadow-xs text-xs font-medium text-[#1E2022] press cursor-pointer"
+        >
+          <span class="flex -space-x-1.5" id="header-avatars"></span>
+          <span class="font-mono-tech text-[11px] font-semibold" id="header-diner-count">3人</span>
+          <svg class="w-3 h-3 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+
+        <!-- 应用内设置 -->
+        <button
+          onclick="openSheet('settings')"
+          class="w-8 h-8 rounded-full bg-white/85 border border-slate-300/70 shadow-xs flex items-center justify-center text-slate-600 hover:text-[#1E2022] press cursor-pointer"
+          title="设置"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 主内容滚动区 -->
+    <main id="app-scroll" class="flex-1 overflow-y-auto no-scrollbar px-4 pt-3.5 pb-24 space-y-4"></main>
+
+    <!-- 底部原生感双色精绘 Tab Bar -->
+    <nav class="absolute bottom-0 inset-x-0 bg-[#EEF1F4]/95 backdrop-blur-md border-t border-slate-300/70 px-3 pt-2 pb-4 flex items-end justify-around z-20" id="bottom-nav"></nav>
+
+    <!-- 全屏沉浸式出单模式：01 全局总览 ↔ 02 分步跟做 -->
+    <div id="focus-cook-overlay" class="hidden absolute inset-0 z-30 bg-[#FDFBF7] flex flex-col"></div>
+
+    <!-- 原生半屏 Bottom Sheet 抽屉 -->
+    <div id="sheet-backdrop" class="hidden absolute inset-0 z-40 bg-slate-900/45 backdrop-blur-[2px] flex flex-col justify-end" onclick="if(event.target===this) closeSheet()">
+      <div id="sheet-content" class="bg-[#FDFBF7] rounded-t-[26px] px-5 pt-3 pb-7 shadow-2xl sheet-up max-h-[84%] overflow-y-auto no-scrollbar border-t border-white"></div>
+    </div>
+
+    <!-- 轻提示 Toast -->
+    <div id="toast-slot" class="pointer-events-none absolute top-14 inset-x-0 z-50 flex justify-center px-4"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & COMPLETE RECIPE REPOSITORY (12 FULL RECIPES WITH STEPS)
+    // =========================================================================
+    let savedKitchenName = { zh: '我家小厨房', en: 'My Kitchen' };
+    try {
+      const raw = localStorage.getItem('chefclaw_kitchen_name');
+      if (raw) savedKitchenName = JSON.parse(raw);
+    } catch (e) {}
+
+    const state = {
+      lang: 'zh',
+      unit: 'metric',
+      tab: 'today',
+      kitchenName: savedKitchenName,
+      editingKitchenName: false,
+
+      // 节日状态（默认日常平日，可在设置中切为临近节日）
+      nearFestival: false,
+      region: 'all', // all | cn | west
+      festivalIndex: 0,
+      lastFxKey: null,
+      fxTimer: null,
+
+      // 冰箱 & 搜索状态
+      fridgeZone: 'all',
+      fridgeSearch: '',
+      pinnedIngredientIds: [],
+      thawChecked: false,
+
+      // 首页菜单状态
+      courseMode: 'main', // main | dessert
+      mood: 'rescue',
+      deckIndex: 0,
+      dessertIndex: 0,
+      myVoted: true,
+
+      // 菜谱仓库筛选与搜索状态
+      recipeCategory: 'all', // all | main | dessert | festival | ready
+      recipeSearch: '',
+
+      // 家庭成员管理状态
+      editingDinerId: null,
+      editDinerEmoji: '',
+      addingDiner: false,
+      newDinerEmoji: '🧑🏻',
+
+      // 全屏出单跟做状态（动态绑定任意菜品！）
+      activeCookRecipeId: 'r1',
+      cookView: 'overview', // overview | step
+      focusStepIdx: 0,
+      prepChecked: {},
+      timerSec: 20 * 60,
+      timerOn: false,
+      timerRef: null,
+
+      diners: [
+        {
+          id: 'alex', name: { zh: '老公', en: 'Alex' }, role: { zh: '增肌 · 多蛋白主食', en: 'Muscle · High Protein' },
+          bg: 'bg-orange-100', emoji: '🧔🏻', active: true,
+          favorites: ['烤鸡腿', '大虾仁', '牛肉', '豚骨泡面']
+        },
+        {
+          id: 'maya', name: { zh: '我', en: 'Maya' }, role: { zh: '减脂 · 少油低糖', en: 'Lean · Low Sugar' },
+          bg: 'bg-emerald-100', emoji: '👩🏻', active: true,
+          favorites: ['嫩豆腐', '西兰花', '豆乳布丁', '小菠菜']
+        },
+        {
+          id: 'sam', name: { zh: '老爸', en: 'Dad' }, role: { zh: '无麸质 · 清真忌口', en: 'GF · Halal' },
+          bg: 'bg-sky-100', emoji: '👴🏻', active: true,
+          favorites: ['豆腐汤', '花菇炖鸡', '冰皮月饼']
+        }
+      ],
+
+      fridge: [
+        { id: 'spinach', zone: 'fridge', shelf: 'top', days: 1, level: 3, icon: '🥬', name: { zh: '小菠菜', en: 'Spinach' }, qty: { metric: '250g', imperial: '9 oz' } },
+        { id: 'tofu', zone: 'fridge', shelf: 'top', days: 2, level: 2, icon: '⬜', name: { zh: '嫩豆腐', en: 'Silken Tofu' }, qty: { metric: '1盒', imperial: '10 oz' } },
+        { id: 'chicken', zone: 'fridge', shelf: 'mid', days: 2, level: 4, icon: '🍗', name: { zh: '鸡腿肉', en: 'Chicken Thigh' }, qty: { metric: '600g', imperial: '1.3 lb' } },
+        { id: 'broccoli', zone: 'fridge', shelf: 'mid', days: 4, level: 4, icon: '🥦', name: { zh: '西兰花', en: 'Broccoli' }, qty: { metric: '1颗', imperial: '1 head' } },
+        { id: 'milk', zone: 'fridge', shelf: 'mid', days: 3, level: 3, icon: '🥛', name: { zh: '鲜牛奶', en: 'Fresh Milk' }, qty: { metric: '450ml', imperial: '15 oz' } },
+        { id: 'shrimp', zone: 'freezer', shelf: 'freeze', days: 80, level: 4, icon: '🍤', name: { zh: '冻虾仁', en: 'Frozen Shrimp' }, qty: { metric: '500g', imperial: '1.1 lb' } },
+        { id: 'eggs', zone: 'low', shelf: 'top', days: 8, level: 1, icon: '🥚', name: { zh: '鸡蛋', en: 'Eggs' }, qty: { metric: '剩2个', imperial: '2 left' } },
+        { id: 'ramen', zone: 'pantry', shelf: 'pantry', days: 120, level: 4, icon: '🍜', name: { zh: '豚骨速食面', en: 'Tonkotsu Ramen' }, qty: { metric: '3袋', imperial: '3 packs' } },
+        { id: 'mushroom', zone: 'pantry', shelf: 'pantry', days: 180, level: 3, icon: '🍄', name: { zh: '东北干花菇', en: 'Dried Shiitake' }, qty: { metric: '150g', imperial: '5 oz' } },
+        { id: 'pasta', zone: 'pantry', shelf: 'pantry', days: 240, level: 4, icon: '🍝', name: { zh: '全麦意面', en: 'Whole Pasta' }, qty: { metric: '500g', imperial: '1.1 lb' } }
+      ],
+
+      // 统一完整菜谱仓库（包含主菜、甜品、节日限定，每道菜均有完整具体步骤与前置备料）
+      recipes: [
+        // --- 主菜区 ---
+        {
+          id: 'r1', category: 'main', mood: 'rescue', time: '35m', timerMin: 20, source: 'TikTok 改良', emoji: '🍗',
+          title: { zh: '脆皮蒜香烤鸡腿 + 蒜蓉西兰花 + 菠菜豆腐汤', en: 'Crispy Garlic Chicken, Broccoli & Tofu Soup' },
+          tag: { zh: '抢救 2 样临期', en: 'Rescues 2 Expiring' },
+          bento: { veg: 40, pro: 35, carb: 25 },
+          safeNote: { zh: '无麸质酱油 · 清真0酒 · 先盛减脂份', en: 'GF Tamari · Halal · Lean split' },
+          favKeywords: ['烤鸡腿', '嫩豆腐', '西兰花', '豆腐汤', '小菠菜'],
+          votes: ['🧔🏻👍', '👴🏻👍'],
+          ingredients: [
+            { id: 'chicken', name: { zh: '鸡腿肉', en: 'Chicken Thigh' }, qty: { metric: '600g', imperial: '1.3 lb' } },
+            { id: 'spinach', name: { zh: '小菠菜', en: 'Spinach' }, qty: { metric: '250g', imperial: '9 oz' } },
+            { id: 'tofu', name: { zh: '嫩豆腐', en: 'Silken Tofu' }, qty: { metric: '1盒', imperial: '10 oz' } },
+            { id: 'broccoli', name: { zh: '西兰花', en: 'Broccoli' }, qty: { metric: '1颗', imperial: '1 head' } }
+          ],
+          adapted: { zh: '自动改用无麸质酱油与姜葱水腌制（清真无酒）；刷蜂蜜前先夹 3 块原味脆皮给减脂的你。', en: 'Swapped to GF Tamari & Halal ginger water. Plate lean portion before glazing.' },
+          orig: { zh: '原版：生抽2勺、料酒1勺、蜂蜜黄油浓汁。', en: 'Original: Soy sauce, cooking wine, honey butter.' },
+          prepList: [
+            { zh: '烤箱提前预热至 {T}（热风模式更脆）', en: 'Preheat oven to {T}' },
+            { zh: '厨房纸彻底擦干鸡皮水分，备蒜末与姜葱水', en: 'Pat chicken skin bone-dry; mince garlic' },
+            { zh: '先切嫩豆腐与西兰花，最后再碰生鸡肉', en: 'Cut veggies first, raw chicken last' }
+          ],
+          antiFail: { zh: '防翻车红章：鸡皮一定擦干再进炉；刷蜂蜜前先夹走减脂份！', en: 'Dry skin before roasting; split lean portion before glazing!' },
+          steps: [
+            { badge: { zh: '备菜 10m', en: 'Prep 10m' }, title: { zh: '先素后荤 · 案板免洗两遍', en: 'Veggies first, raw chicken last' }, desc: { zh: '切好嫩豆腐、掰好西兰花、洗净小菠菜，最后再处理鸡腿肉并用无麸质酱油+姜葱水抓匀。', en: 'Prep tofu, broccoli & spinach first, then marinate chicken with GF Tamari & ginger water.' }, tip: { zh: '💡 用厨房纸把鸡皮彻底擦干，烤出来才会咔滋脆！', en: '💡 Bone-dry skin = ultra crispy roast!' } },
+            { badge: { zh: '烤箱 20m', en: 'Oven 20m' }, title: { zh: '鸡腿推进烤箱 · 开启倒计时', en: 'Roast chicken & start timer' }, desc: { zh: '烤箱预热 {T}，鸡皮朝上烤 20 分钟。这期间手完全空出来，直接切下一步并行煮汤！', en: 'Roast skin-side up at {T} for 20m. Hands-free window to make soup!' }, tip: { zh: '🛡️ 全程 0 酒精 0 麸质，老爸可放心同吃。', en: '🛡️ 100% Halal & Gluten-Free for Dad.' }, hasTimer: true },
+            { badge: { zh: '并行 8m', en: 'Parallel 8m' }, title: { zh: '趁烤鸡空档煮豆腐汤 + 焯西兰花', en: 'Simmer soup & blanch broccoli' }, desc: { zh: '沸水滴两滴油和少许盐，菠菜烫 20 秒、西兰花烫 45 秒捞出；小锅滚嫩豆腐汤加盐胡椒保温。', en: 'Blanch spinach 20s & broccoli 45s; simmer tofu soup and keep warm.' }, tip: { zh: '💡 滴油焯水能让西兰花保持翠绿发亮。', en: '💡 A drop of oil keeps broccoli emerald green.' } },
+            { badge: { zh: '出锅 3m', en: 'Finish 3m' }, title: { zh: '一锅两盛 + 大火快炒西兰花', en: 'Split-plate & toss broccoli' }, desc: { zh: '烤鸡出炉先夹原味脆皮给减脂的你，其余刷薄薄一层蜂蜜蒜汁；大火 45 秒蒜蓉翻炒西兰花齐上桌！', en: 'Plate lean pieces first, glaze rest, quick 45s garlic broccoli toss and serve hot!' } }
+          ]
+        },
+        {
+          id: 'r2', category: 'main', mood: 'fast', time: '15m', timerMin: 8, source: '下班快手', emoji: '🍲',
+          title: { zh: '15分钟鲜虾嫩豆腐煲 + 凉拌小菠菜', en: '15m Shrimp Silken Tofu Pot & Spinach' },
+          tag: { zh: '15分钟极速开饭', en: 'Super Fast 15m' },
+          bento: { veg: 45, pro: 35, carb: 20 },
+          safeNote: { zh: '一锅到底少洗碗 · 高蛋白低脂', en: 'One-pot clean · High protein' },
+          favKeywords: ['大虾仁', '嫩豆腐', '小菠菜'],
+          votes: ['🧔🏻👍', '👩🏻❤️'],
+          ingredients: [
+            { id: 'shrimp', name: { zh: '冻虾仁', en: 'Frozen Shrimp' }, qty: { metric: '300g', imperial: '10 oz' } },
+            { id: 'tofu', name: { zh: '嫩豆腐', en: 'Silken Tofu' }, qty: { metric: '1盒', imperial: '10 oz' } },
+            { id: 'spinach', name: { zh: '小菠菜', en: 'Spinach' }, qty: { metric: '200g', imperial: '7 oz' } }
+          ],
+          adapted: { zh: '用无麸质酱油提鲜，不勾浓芡，减脂期也能放心喝汤。', en: 'Seasoned with GF Tamari and light broth, great for fat loss.' },
+          orig: { zh: '原版：蚝油+猪油爆香葱姜。', en: 'Original: Oyster sauce & lard.' },
+          prepList: [
+            { zh: '冷冻虾仁温盐水浸泡 5 分钟快速回软并擦干', en: 'Quick-thaw shrimp in warm salted water' },
+            { zh: '嫩豆腐划成 2cm 见方小块，切姜丝葱段', en: 'Cube silken tofu; slice ginger & scallions' }
+          ],
+          antiFail: { zh: '防翻车红章：豆腐下锅后只能用勺背轻推，切忌用铲子大力翻炒！', en: 'Push tofu gently with back of spoon to avoid breaking!' },
+          steps: [
+            { badge: { zh: '备料 4m', en: 'Prep 4m' }, title: { zh: '虾仁去腥 + 菠菜焯水', en: 'Prep shrimp & blanch spinach' }, desc: { zh: '虾仁用少许白胡椒和盐抓匀；小菠菜沸水烫 20 秒捞出过凉，淋芝麻油拌匀。', en: 'Season shrimp with white pepper; blanch spinach 20s and dress with sesame oil.' } },
+            { badge: { zh: '煎香 3m', en: 'Sear 3m' }, title: { zh: '砂锅煎红虾仁', en: 'Sear shrimp until pink' }, desc: { zh: '砂锅少许橄榄油爆香姜丝，下虾仁中火煎至两面微卷变红盛出一半备用。', en: 'Sauté ginger in claypot, sear shrimp until curling pink.' } },
+            { badge: { zh: '炖煮 6m', en: 'Simmer 6m' }, title: { zh: '滑入嫩豆腐咕嘟入味', en: 'Simmer silken tofu' }, desc: { zh: '倒入 250ml 热水与无麸质酱油，轻轻滑入嫩豆腐，盖盖中火咕嘟 6 分钟。', en: 'Add hot water & GF Tamari, slide in tofu, simmer covered for 6 min.' }, hasTimer: true },
+            { badge: { zh: '收尾 2m', en: 'Finish 2m' }, title: { zh: '撒葱花端锅直接上桌', en: 'Garnish & serve in pot' }, desc: { zh: '放回煎好的虾仁略焖 30 秒，撒翠绿葱花与现磨黑胡椒即可端上餐桌。', en: 'Top with reserved shrimp, scallions & cracked black pepper.' } }
+          ]
+        },
+        {
+          id: 'r3', category: 'main', mood: 'light', time: '22m', timerMin: 10, source: '轻食能量', emoji: '🥗',
+          title: { zh: '嫩煎鸡腿排能量碗 + 烤西兰花', en: 'Pan-Seared Chicken Power Bowl' },
+          tag: { zh: '减脂增肌双赢', en: 'Lean & Protein' },
+          bento: { veg: 50, pro: 35, carb: 15 },
+          safeNote: { zh: '老公加杂粮饭 · 你吃清爽蔬菜底', en: 'Extra rice for Alex · Greens for Maya' },
+          favKeywords: ['烤鸡腿', '西兰花', '小菠菜'],
+          votes: ['👩🏻❤️'],
+          ingredients: [
+            { id: 'chicken', name: { zh: '鸡腿肉', en: 'Chicken Thigh' }, qty: { metric: '400g', imperial: '14 oz' } },
+            { id: 'broccoli', name: { zh: '西兰花', en: 'Broccoli' }, qty: { metric: '1颗', imperial: '1 head' } },
+            { id: 'spinach', name: { zh: '小菠菜', en: 'Spinach' }, qty: { metric: '150g', imperial: '5 oz' } }
+          ],
+          adapted: { zh: '利用鸡皮自身油脂干煎，不额外放一滴油，香气不减热量减半。', en: 'Dry-sear skin-side down using natural chicken fat — zero added oil.' },
+          orig: { zh: '原版：黄油煎鸡排配千岛酱。', en: 'Original: Butter-fried with Thousand Island.' },
+          prepList: [
+            { zh: '鸡腿肉厚处划两刀方便熟透，黑胡椒海盐腌 10 分钟', en: 'Score thick part of chicken; season with salt & pepper' },
+            { zh: '西兰花掰小朵喷少许橄榄油', en: 'Cut broccoli into florets and mist oil' }
+          ],
+          antiFail: { zh: '防翻车红章：煎好鸡排一定要静置 3 分钟再切块，肉汁才不会流干！', en: 'Rest chicken 3 min before slicing to lock in juices!' },
+          steps: [
+            { badge: { zh: '处理 5m', en: 'Prep 5m' }, title: { zh: '鸡腿肉断筋腌制', en: 'Score & season chicken' }, desc: { zh: '鸡腿去骨厚处划花刀，撒海盐、黑胡椒、蒜粉抓匀腌制 5 分钟。', en: 'Score thick side and rub with salt, black pepper & garlic powder.' } },
+            { badge: { zh: '煎制 10m', en: 'Sear 10m' }, title: { zh: '冷锅免油煎出金黄脆皮', en: 'Dry-sear crispy skin' }, desc: { zh: '不粘锅不放油，鸡皮朝下中小火煎 6 分钟逼出鸡油，翻面再煎 4 分钟。', en: 'Sear skin-side down 6m without oil, flip and cook 4m more.' }, hasTimer: true },
+            { badge: { zh: '借油 4m', en: 'Sauté 4m' }, title: { zh: '用锅底鸡油炙烤西兰花', en: 'Char broccoli in pan' }, desc: { zh: '夹出鸡排静置，同一口锅直接下西兰花和小菠菜中火煎出微焦边。', en: 'Rest chicken; sear broccoli & spinach in the savory pan drippings.' } },
+            { badge: { zh: '拼碗 3m', en: 'Assemble 3m' }, title: { zh: '切条分碗装盘', en: 'Slice & bowl up' }, desc: { zh: '鸡排斜刀切条铺在蔬菜和杂粮饭上，挤少许柠檬汁开吃。', en: 'Slice chicken on bias, plate over greens/rice with fresh lemon.' } }
+          ]
+        },
+        {
+          id: 'r4', category: 'main', mood: 'hearty', time: '16m', timerMin: 6, source: '小红书高赞', emoji: '🍅',
+          title: { zh: '番茄滑蛋大虾仁', en: 'Silky Tomato Shrimp & Eggs' },
+          tag: { zh: '下饭王牌', en: 'Rice Killer' },
+          bento: { veg: 35, pro: 40, carb: 25 },
+          safeNote: { zh: '牛奶打蛋更嫩滑 · 少糖版', en: 'Milk-whisked eggs · Low sugar' },
+          favKeywords: ['大虾仁'],
+          votes: ['🧔🏻👍'],
+          ingredients: [
+            { id: 'shrimp', name: { zh: '冻虾仁', en: 'Frozen Shrimp' }, qty: { metric: '300g', imperial: '10 oz' } },
+            { id: 'eggs', name: { zh: '鸡蛋', en: 'Eggs' }, qty: { metric: '3个', imperial: '3 pcs' } },
+            { id: 'milk', name: { zh: '鲜牛奶', en: 'Fresh Milk' }, qty: { metric: '20ml', imperial: '1 tbsp' } },
+            { id: 'tomato_missing', name: { zh: '大番茄', en: 'Ripe Tomatoes' }, qty: { metric: '3个', imperial: '3 pcs' } }
+          ],
+          adapted: { zh: '蛋液加入 20ml 鲜牛奶替代淀粉水，滑嫩蓬松且奶香浓郁。', en: 'Whisk 20ml milk into eggs for ultra-silky curds.' },
+          orig: { zh: '原版：宽油炸蛋+大量番茄酱。', en: 'Original: Deep-fried eggs + heavy ketchup.' },
+          prepList: [
+            { zh: '番茄顶部划十字沸水烫 30 秒去皮切丁', en: 'Score & blanch tomatoes 30s to peel and dice' },
+            { zh: '鸡蛋加 20ml 牛奶与少许盐充分打散', en: 'Whisk eggs with milk and pinch of salt' }
+          ],
+          antiFail: { zh: '防翻车红章：炒滑蛋七分熟就盛出，最后回锅余温烫熟才够嫩！', en: 'Pull eggs at 70% set so residual heat finishes them silky!' },
+          steps: [
+            { badge: { zh: '备料 5m', en: 'Prep 5m' }, title: { zh: '番茄去皮切丁 + 奶香蛋液', en: 'Peel tomatoes & whisk eggs' }, desc: { zh: '番茄去皮切小丁更易出沙；鸡蛋加 20ml 牛奶打散至表面起细泡。', en: 'Dice peeled tomatoes; whisk eggs with milk until frothy.' } },
+            { badge: { zh: '滑蛋 2m', en: 'Eggs 2m' }, title: { zh: '小火推炒七分熟滑蛋', en: 'Soft-scramble eggs' }, desc: { zh: '锅微热淋少许油，倒入蛋液从四周向中心轻推，七分熟立刻盛出。', en: 'Gently fold eggs on low heat, remove while still glossy.' } },
+            { badge: { zh: '炒沙 6m', en: 'Sauce 6m' }, title: { zh: '番茄煸炒出浓郁红汁', en: 'Simmer tomato jam' }, desc: { zh: '中火把番茄丁按压炒出浓稠红汁，加少许盐和 50ml 热水咕嘟冒泡。', en: 'Mash tomatoes into rich jammy sauce with pinch of salt.' }, hasTimer: true },
+            { badge: { zh: '合炒 3m', en: 'Combine 3m' }, title: { zh: '下虾仁与滑蛋翻匀出锅', en: 'Fold shrimp & eggs' }, desc: { zh: '下虾仁煮至变红卷曲，倒回滑蛋轻翻 5 秒裹满番茄汁，撒葱花起锅。', en: 'Cook shrimp in sauce, fold eggs back in for 5 seconds and serve.' } }
+          ]
+        },
+        {
+          id: 'r5', category: 'main', mood: 'fast', time: '12m', timerMin: 5, source: '深夜救急', emoji: '🍜',
+          title: { zh: '升级版花菇鸡丝豚骨拉面', en: 'Upgraded Shiitake Tonkotsu Ramen' },
+          tag: { zh: '消耗常温速食', en: 'Pantry Upgrade' },
+          bento: { veg: 25, pro: 35, carb: 40 },
+          safeNote: { zh: '加鲜菠菜与温泉蛋 · 营养不单调', en: 'Boosted with spinach & egg' },
+          favKeywords: ['豚骨泡面', '小菠菜'],
+          votes: ['🧔🏻👍'],
+          ingredients: [
+            { id: 'ramen', name: { zh: '豚骨速食面', en: 'Tonkotsu Ramen' }, qty: { metric: '1袋', imperial: '1 pack' } },
+            { id: 'mushroom', name: { zh: '东北干花菇', en: 'Dried Shiitake' }, qty: { metric: '3朵', imperial: '3 pcs' } },
+            { id: 'spinach', name: { zh: '小菠菜', en: 'Spinach' }, qty: { metric: '100g', imperial: '3.5 oz' } },
+            { id: 'eggs', name: { zh: '鸡蛋', en: 'Eggs' }, qty: { metric: '1个', imperial: '1 pc' } }
+          ],
+          adapted: { zh: '调料包只放 2/3 减钠，加入泡发花菇水让汤底鲜味翻倍。', en: 'Use 2/3 seasoning packet + shiitake soaking broth for umami.' },
+          orig: { zh: '原版：纯开水泡面。', en: 'Original: Plain instant noodles.' },
+          prepList: [
+            { zh: '干花菇提前用温水泡发 15 分钟切片（花菇水保留）', en: 'Soak shiitake 15m and keep broth' },
+            { zh: '小菠菜洗净备好', en: 'Wash fresh spinach' }
+          ],
+          antiFail: { zh: '防翻车红章：面条比包装说明少煮 30 秒，上桌时筋道刚好！', en: 'Undercook noodles by 30s for perfect bouncy bite!' },
+          steps: [
+            { badge: { zh: '汤底 4m', en: 'Broth 4m' }, title: { zh: '花菇水煮沸提鲜', en: 'Boil shiitake broth' }, desc: { zh: '将清澈的花菇水与清水合煮，下花菇片煮 3 分钟释放香气。', en: 'Simmer shiitake slices and soaking liquid for 3 min.' } },
+            { badge: { zh: '煮面 4m', en: 'Noodles 4m' }, title: { zh: '下面饼与溏心荷包蛋', en: 'Cook noodles & egg' }, desc: { zh: '放入面饼与 2/3 豚骨料包，转小火打入一枚鸡蛋盖盖焖煮 3 分钟。', en: 'Add noodles, 2/3 soup base, drop in egg and simmer gently 3m.' }, hasTimer: true },
+            { badge: { zh: '烫菜 2m', en: 'Greens 2m' }, title: { zh: '最后 30 秒放入小菠菜', en: 'Wilt fresh spinach' }, desc: { zh: '关火前 30 秒放入小菠菜烫熟，淋两滴香油与白芝麻即可大口炫面。', en: 'Add spinach for final 30s, finish with sesame oil.' } }
+          ]
+        },
+        {
+          id: 'r6', category: 'main', mood: 'light', time: '18m', timerMin: 9, source: '意式家常', emoji: '🍝',
+          title: { zh: '蒜香黑椒鲜虾全麦意面', en: 'Garlic Pepper Shrimp Whole Pasta' },
+          tag: { zh: '常温意面+冻虾', en: 'Pantry + Freezer' },
+          bento: { veg: 30, pro: 35, carb: 35 },
+          safeNote: { zh: '低 GI 全麦碳水 · 饱腹感强', en: 'Low-GI whole wheat carbs' },
+          favKeywords: ['大虾仁', '西兰花'],
+          votes: ['👩🏻❤️'],
+          ingredients: [
+            { id: 'pasta', name: { zh: '全麦意面', en: 'Whole Pasta' }, qty: { metric: '180g', imperial: '6 oz' } },
+            { id: 'shrimp', name: { zh: '冻虾仁', en: 'Frozen Shrimp' }, qty: { metric: '250g', imperial: '9 oz' } },
+            { id: 'broccoli', name: { zh: '西兰花', en: 'Broccoli' }, qty: { metric: '半颗', imperial: '0.5 head' } }
+          ],
+          adapted: { zh: '利用煮面淀粉水乳化蒜油，零奶油也能裹出丝滑酱汁。', en: 'Emulsify garlic olive oil with pasta water — creamy with zero cream.' },
+          orig: { zh: '原版：淡奶油+培根白酱。', en: 'Original: Heavy cream & bacon Alfredo.' },
+          prepList: [
+            { zh: '大锅烧宽水加 1 勺海盐准备煮面', en: 'Boil generously salted water for pasta' },
+            { zh: '蒜瓣切薄片，虾仁解冻吸干水分', en: 'Thinly slice garlic; pat thawed shrimp dry' }
+          ],
+          antiFail: { zh: '防翻车红章：捞面时务必留一大勺煮面水用来乳化挂汁！', en: 'Always reserve a ladle of starchy pasta water to emulsify!' },
+          steps: [
+            { badge: { zh: '煮面 9m', en: 'Boil 9m' }, title: { zh: '宽水加盐煮全麦意面', en: 'Boil pasta al dente' }, desc: { zh: '沸水下全麦意面煮 9 分钟，最后 2 分钟把西兰花小朵丢进面锅同煮。', en: 'Boil pasta 9m, toss broccoli florets in during final 2 min.' }, hasTimer: true },
+            { badge: { zh: '爆香 4m', en: 'Sauté 4m' }, title: { zh: '小火煎香蒜片与虾仁', en: 'Infuse garlic & sear shrimp' }, desc: { zh: '橄榄油小火把蒜片煸至边缘微金黄，转中火下虾仁煎红。', en: 'Gently golden garlic slices, then sear shrimp until pink.' } },
+            { badge: { zh: '乳化 3m', en: 'Emulsify 3m' }, title: { zh: '面水乳化挂汁装盘', en: 'Toss with pasta water' }, desc: { zh: '夹入意面与西兰花，淋一大勺煮面水快速颠锅乳化，狂拧黑胡椒出锅。', en: 'Toss pasta, broccoli & pasta water vigorously until glossy; crack pepper.' } }
+          ]
+        },
+
+        // --- 甜品区 ---
+        {
+          id: 'd1', category: 'dessert', mood: 'light', time: '15m', timerMin: 10, source: '低卡甜品站', emoji: '🍮',
+          title: { zh: '丝滑无糖豆乳嫩豆腐布丁', en: 'Silky Low-Sugar Tofu Pudding' },
+          tag: { zh: '消临期嫩豆腐', en: 'Rescues Tofu' },
+          sweetness: 30, kcal: '118 kcal',
+          safeNote: { zh: '0 麸质 · 代糖低卡 · 减脂友好', en: 'GF · Low-Cal · Diet Friendly' },
+          favKeywords: ['嫩豆腐', '豆乳布丁'],
+          votes: ['👩🏻❤️', '👴🏻👍'],
+          ingredients: [
+            { id: 'tofu', name: { zh: '嫩豆腐', en: 'Silken Tofu' }, qty: { metric: '1盒', imperial: '10 oz' } },
+            { id: 'milk', name: { zh: '鲜牛奶', en: 'Fresh Milk' }, qty: { metric: '150ml', imperial: '5 oz' } }
+          ],
+          adapted: { zh: '用嫩豆腐替代淡奶油，入口像双皮奶一样顺滑，热量直降 65%。', en: 'Silken tofu replaces heavy cream for 65% fewer calories.' },
+          orig: { zh: '原版：淡奶油200ml+白砂糖40g。', en: 'Original: Heavy cream + 40g sugar.' },
+          prepList: [
+            { zh: '嫩豆腐沥干表面水分', en: 'Drain surface liquid from silken tofu' },
+            { zh: '准备料理机/破壁机与 2 个布丁杯', en: 'Prepare blender & 2 ramekins' }
+          ],
+          antiFail: { zh: '防翻车红章：豆腐奶液过筛一次，口感直接媲美甜品店！', en: 'Strain mixture once for patisserie-grade smoothness!' },
+          steps: [
+            { badge: { zh: '搅打 3m', en: 'Blend 3m' }, title: { zh: '豆腐与鲜奶打成顺滑奶浆', en: 'Blend tofu & milk' }, desc: { zh: '嫩豆腐、鲜牛奶与少许代糖/蜂蜜放入破壁机高速搅打 40 秒至完全无颗粒。', en: 'Blend tofu, milk & sweetener 40s until silky smooth.' } },
+            { badge: { zh: '过筛 2m', en: 'Strain 2m' }, title: { zh: '细网过筛倒入布丁杯', en: 'Fine-strain into cups' }, desc: { zh: '过一遍细网筛滤掉气泡，分装入耐热小碗，表面盖耐高温保鲜膜扎小孔。', en: 'Strain into ramekins, cover with pierced wrap.' } },
+            { badge: { zh: '蒸制 10m', en: 'Steam 10m' }, title: { zh: '小火蒸 10 分钟或冷藏定型', en: 'Gentle steam 10m' }, desc: { zh: '水开转小火蒸 10 分钟，出锅撒少许黄豆粉或抹茶粉，冷吃热吃都绝妙！', en: 'Steam gently 10m; dust with kinako or matcha powder.' }, hasTimer: true }
+          ]
+        },
+        {
+          id: 'd2', category: 'dessert', mood: 'fast', time: '14m', timerMin: 8, source: '下午茶', emoji: '🥞',
+          title: { zh: '云朵牛乳厚松饼', en: 'Cloud Milk Soufflé Pancake' },
+          tag: { zh: '2颗鸡蛋搞定', en: 'Just 2 Eggs' },
+          sweetness: 45, kcal: '185 kcal',
+          safeNote: { zh: '少油不粘锅焖烤 · 外微酥内如云', en: 'Pan-steamed · Fluffy cloud' },
+          favKeywords: ['烤鸡腿', '豆乳布丁'],
+          votes: ['🧔🏻👍', '👩🏻❤️'],
+          ingredients: [
+            { id: 'eggs', name: { zh: '鸡蛋', en: 'Eggs' }, qty: { metric: '2个', imperial: '2 pcs' } },
+            { id: 'milk', name: { zh: '鲜牛奶', en: 'Fresh Milk' }, qty: { metric: '30ml', imperial: '2 tbsp' } }
+          ],
+          adapted: { zh: '用杏仁粉/无麸质粉替代低筋面粉，老爸也能放心尝一块。', en: 'Uses gluten-free flour blend so Dad can enjoy too.' },
+          orig: { zh: '原版：低筋面粉+大量糖霜枫糖浆。', en: 'Original: Cake flour + heavy syrup.' },
+          prepList: [
+            { zh: '鸡蛋分离蛋清与蛋黄（盛蛋清的盆务必无水无油）', en: 'Separate eggs into oil-free bowl' },
+            { zh: '准备带盖平底不粘锅与 1 勺清水', en: 'Prep lidded non-stick pan & 1 tbsp water' }
+          ],
+          antiFail: { zh: '防翻车红章：全程最小火盖锅盖焖烤，滴一勺水造蒸汽才不会糊底！', en: 'Use lowest heat + 1 tbsp water steam under lid!' },
+          steps: [
+            { badge: { zh: '蛋黄糊 3m', en: 'Yolk 3m' }, title: { zh: '拌匀蛋黄牛乳糊', en: 'Mix yolk batter' }, desc: { zh: '蛋黄加 30ml 鲜牛奶和 25g 无麸质低粉切拌至顺滑无干粉。', en: 'Whisk yolks, milk & GF flour until smooth.' } },
+            { badge: { zh: '打发 4m', en: 'Whip 4m' }, title: { zh: '蛋白打发至小弯钩', en: 'Whip stiff meringue' }, desc: { zh: '蛋白滴两滴柠檬汁，分两次加少许糖打发至提起有挺立小弯钩，与蛋黄糊翻拌匀。', en: 'Whip egg whites to glossy peaks; gently fold into yolk batter.' } },
+            { badge: { zh: '焖煎 7m', en: 'Steam 7m' }, title: { zh: '极小火盖盖双面焖烤', en: 'Low-heat steam cook' }, desc: { zh: '面糊堆高入锅，锅边滴 1 勺水盖盖最小火焖 4 分钟，翻面再焖 3 分钟出锅！', en: 'Mound batter, add 1 tbsp water, cover 4m per side on lowest heat.' }, hasTimer: true }
+          ]
+        },
+
+        // --- 节日限定菜仓库 (含中国 & 欧美) ---
+        {
+          id: 'f_cny', category: 'festival', region: 'cn', festId: 'cny', daysToFest: 1,
+          badge: { zh: '🧧 距春节 1 天 · 团圆限定', en: '🧧 1d to Lunar New Year' },
+          skinName: { zh: '春节朱红金箔装扮', en: 'CNY Vermilion Gold' },
+          fxEmojis: ['🏮', '🧧', '🎆', '🎊', '✨', '🍊'],
+          time: '40m', timerMin: 25, source: '春节限定', emoji: '🍲',
+          title: { zh: '金汤干花菇板栗炖走地鸡', en: 'Golden Shiitake & Chicken Festive Pot' },
+          tag: { zh: '年夜饭硬菜', en: 'CNY Special' },
+          safeNote: { zh: '已联动常温东北干花菇 · 0麸质清真', en: 'Uses Pantry Shiitake · GF & Halal' },
+          favKeywords: ['花菇炖鸡', '烤鸡腿'],
+          ingredients: [
+            { id: 'chicken', name: { zh: '鸡腿肉', en: 'Chicken Thigh' }, qty: { metric: '600g', imperial: '1.3 lb' } },
+            { id: 'mushroom', name: { zh: '东北干花菇', en: 'Dried Shiitake' }, qty: { metric: '8朵', imperial: '8 pcs' } },
+            { id: 'chestnut_missing', name: { zh: '熟板栗仁', en: 'Roasted Chestnuts' }, qty: { metric: '150g', imperial: '5 oz' } }
+          ],
+          adapted: { zh: '用常温柜现存东北干花菇吊出金黄浓汤，不放料酒改姜葱去腥，全家人围炉同享。', en: 'Uses pantry dried shiitake for golden umami broth, alcohol-free.' },
+          orig: { zh: '原版：花雕酒半碗+老抽上色。', en: 'Original: Shaoxing wine + dark soy.' },
+          prepList: [
+            { zh: '常温东北干花菇提前温水泡发 30 分钟（保留原汤）', en: 'Soak dried shiitake 30m, keep broth' },
+            { zh: '鸡腿斩大块冷水下锅加姜片焯去血沫', en: 'Blanch chicken chunks from cold water with ginger' }
+          ],
+          antiFail: { zh: '防翻车红章：泡花菇的水静置取上层清液入锅，香气直接翻倍！', en: 'Pour only the clear top layer of shiitake water for pure aroma!' },
+          steps: [
+            { badge: { zh: '泡发 5m', en: 'Soak 5m' }, title: { zh: '花菇泡发 + 鸡块焯水', en: 'Soak shiitake & blanch' }, desc: { zh: '干花菇去蒂剪十字花刀；鸡肉焯水后用温水洗净控干。', en: 'Score soaked shiitake caps; rinse blanched chicken in warm water.' } },
+            { badge: { zh: '煸炒 6m', en: 'Sear 6m' }, title: { zh: '煸出鸡皮金黄焦香', en: 'Brown chicken & ginger' }, desc: { zh: '砂锅少油爆香姜片葱段，下鸡块煎至表面微焦，下花菇同炒出香。', en: 'Sear ginger, chicken & shiitake until fragrant and golden.' } },
+            { badge: { zh: '慢炖 25m', en: 'Simmer 25m' }, title: { zh: '倒入花菇汤小火慢炖', en: 'Simmer golden broth' }, desc: { zh: '倒入澄清花菇水与热水没过鸡肉，加无麸质酱油与熟板栗仁，小火慢炖 25 分钟。', en: 'Add clear shiitake broth, GF Tamari & chestnuts; simmer 25m.' }, hasTimer: true },
+            { badge: { zh: '收汁 4m', en: 'Glaze 4m' }, title: { zh: '大火收浓金汤撒枸杞葱花', en: 'Reduce & garnish' }, desc: { zh: '开盖大火收汁至汤汁挂勺，撒少许枸杞和青葱段端锅上年夜饭桌！', en: 'Reduce broth slightly, top with scallions & goji berries.' } }
+          ]
+        },
+        {
+          id: 'f_qingming', category: 'festival', region: 'cn', festId: 'qingming', daysToFest: 1,
+          badge: { zh: '🌿 距清明 1 天 · 时令限定', en: '🌿 1d to Qingming' },
+          skinName: { zh: '清明青黛艾草装扮', en: 'Qingming Spring Jade' },
+          fxEmojis: ['🍃', '🌿', '💧', '🌱', '🍵'],
+          time: '25m', timerMin: 12, source: '清明时令', emoji: '🍡',
+          title: { zh: '低糖菠菜青团（肉松蛋黄馅）', en: 'Spinach Qingtuan Spring Dumplings' },
+          tag: { zh: '消耗临期菠菜', en: 'Rescues Spinach' },
+          safeNote: { zh: '无麸质糯米粉 · 冰箱菠菜天然上色', en: 'GF Glutinous Rice · Natural Spinach Dye' },
+          favKeywords: ['小菠菜'],
+          ingredients: [
+            { id: 'spinach', name: { zh: '小菠菜', en: 'Spinach' }, qty: { metric: '150g', imperial: '5 oz' } },
+            { id: 'glutinous_missing', name: { zh: '水磨糯米粉', en: 'Glutinous Rice Flour' }, qty: { metric: '200g', imperial: '7 oz' } }
+          ],
+          adapted: { zh: '用冰箱明天到期的嫩菠菜代替艾草打泥，清香不苦且天然翠绿。', en: 'Uses expiring spinach for vibrant natural spring green.' },
+          orig: { zh: '原版：猪油豆沙重糖青团。', en: 'Original: Lard & heavy sweet red bean paste.' },
+          prepList: [
+            { zh: '小菠菜焯水 20 秒加少许水打成细腻青汁', en: 'Blanch spinach 20s and blend into jade puree' },
+            { zh: '准备好蒸笼垫油纸，防粘手备少许玉米油', en: 'Line steamer with parchment paper' }
+          ],
+          antiFail: { zh: '防翻车红章：青团出锅趁热薄刷一层植物油，放凉表皮也不会干裂！', en: 'Brush oil while hot so skin stays glossy and soft!' },
+          steps: [
+            { badge: { zh: '青汁 5m', en: 'Puree 5m' }, title: { zh: '菠菜焯水打翡翠青汁', en: 'Make emerald juice' }, desc: { zh: '菠菜加一点点小苏打焯水固色，加温水破壁打成浓稠翡翠汁。', en: 'Blanch spinach briefly and blend with warm water.' } },
+            { badge: { zh: '揉团 8m', en: 'Knead 8m' }, title: { zh: '烫面揉成光滑青团皮', en: 'Knead smooth dough' }, desc: { zh: '糯米粉加温热菠菜汁揉成不粘手的光滑面团，分成 6 等份包入馅料团圆。', en: 'Mix glutinous flour with warm green puree, divide into 6 balls and fill.' } },
+            { badge: { zh: '蒸制 12m', en: 'Steam 12m' }, title: { zh: '上汽蒸 10 分钟趁热刷油', en: 'Steam & brush oil' }, desc: { zh: '沸水上锅中火蒸 10 分钟，开盖趁热刷薄油包上保鲜膜，软糯清香！', en: 'Steam 10m over boiling water, brush oil while hot and wrap.' }, hasTimer: true }
+          ]
+        },
+        {
+          id: 'f_xmas', category: 'festival', region: 'west', festId: 'xmas', daysToFest: 2,
+          badge: { zh: '🎄 距圣诞 2 天 · 烘焙限定', en: '🎄 2d to Christmas' },
+          skinName: { zh: '圣诞松绿红白缎带', en: 'Christmas Pine Ribbon' },
+          fxEmojis: ['❄️', '🎄', '⛄', '✨', '🔔', '🎁'],
+          time: '30m', timerMin: 12, source: '圣诞烘焙', emoji: '🍪',
+          title: { zh: '肉桂香草圣诞糖霜姜饼', en: 'Spiced Vanilla Christmas Cookies' },
+          tag: { zh: '亲子仪式感', en: 'Holiday Baking' },
+          safeNote: { zh: '无麸质杏仁粉版 · 减糖 40%', en: 'GF Almond Flour · -40% Sugar' },
+          favKeywords: ['豆乳布丁'],
+          ingredients: [
+            { id: 'eggs', name: { zh: '鸡蛋', en: 'Eggs' }, qty: { metric: '1个', imperial: '1 pc' } },
+            { id: 'milk', name: { zh: '鲜牛奶', en: 'Fresh Milk' }, qty: { metric: '15ml', imperial: '1 tbsp' } },
+            { id: 'icing_missing', name: { zh: '肉桂粉 & 糖粉', en: 'Cinnamon & Icing Sugar' }, qty: { metric: '各1袋', imperial: '1 pack ea' } }
+          ],
+          adapted: { zh: '用杏仁粉+少许黄油烤出坚果香气，用少量酸奶糖霜画雪花更轻盈。', en: 'Almond flour base with light yogurt-icing snow lines.' },
+          orig: { zh: '原版：高糖翻糖硬饼干。', en: 'Original: Heavy royal-icing sugar cookies.' },
+          prepList: [
+            { zh: '烤箱预热至 {T}，烤盘铺油纸', en: 'Preheat oven to {T}; line tray' },
+            { zh: '鸡蛋回温至室温，备好圣诞树/姜饼人模具', en: 'Bring egg to room temp; prep cookie cutters' }
+          ],
+          antiFail: { zh: '防翻车红章：饼干必须彻底放凉后再挤糖霜，否则会融化成一滩！', en: 'Cool cookies completely before piping icing!' },
+          steps: [
+            { badge: { zh: '面团 8m', en: 'Dough 8m' }, title: { zh: '拌匀肉桂饼干面团', en: 'Mix spiced dough' }, desc: { zh: '软化黄油、蛋液、杏仁粉与肉桂粉拌成团，擀成 4mm 薄片冷藏 5 分钟。', en: 'Combine butter, egg, almond flour & cinnamon; roll to 4mm sheet.' } },
+            { badge: { zh: '压模 5m', en: 'Cut 5m' }, title: { zh: '压出圣诞树与星星造型', en: 'Cut festive shapes' }, desc: { zh: '用模具压出造型间隔摆上烤盘，边角料重新揉团压完不浪费。', en: 'Cut trees & stars onto tray with spacing.' } },
+            { badge: { zh: '烘烤 12m', en: 'Bake 12m' }, title: { zh: '烤至边缘微焦香气满屋', en: 'Bake until golden' }, desc: { zh: '放入 {T} 烤箱烤 12 分钟，出炉彻底晾凉后挤上雪白糖霜装饰！', en: 'Bake at {T} for 12m; cool fully then pipe snow icing!' }, hasTimer: true }
+          ]
+        },
+        {
+          id: 'f_halloween', category: 'festival', region: 'west', festId: 'halloween', daysToFest: 1,
+          badge: { zh: '🎃 距万圣节 1 天 · 派对限定', en: '🎃 1d to Halloween' },
+          skinName: { zh: '万圣节南瓜幽灵装扮', en: 'Halloween Pumpkin Glow' },
+          fxEmojis: ['🎃', '👻', '🦇', '🍬', '🕷️', '✨'],
+          time: '28m', timerMin: 18, source: '万圣节派对', emoji: '🥧',
+          title: { zh: '焦糖奶香烤南瓜幽灵派', en: 'Spiced Pumpkin Ghost Tart' },
+          tag: { zh: '秋日限定甜点', en: 'Spooky Treat' },
+          safeNote: { zh: '无麸质饼底 · 鲜奶烤布丁馅', en: 'GF Crust · Milky Custard' },
+          favKeywords: ['豆乳布丁'],
+          ingredients: [
+            { id: 'eggs', name: { zh: '鸡蛋', en: 'Eggs' }, qty: { metric: '2个', imperial: '2 pcs' } },
+            { id: 'milk', name: { zh: '鲜牛奶', en: 'Fresh Milk' }, qty: { metric: '120ml', imperial: '4 oz' } },
+            { id: 'pumpkin_missing', name: { zh: '贝贝小南瓜', en: 'Kabocha Pumpkin' }, qty: { metric: '1个', imperial: '1 pc' } }
+          ],
+          adapted: { zh: '用贝贝南瓜天然粉甜味，几乎无需额外加糖，烤出布丁般绵密质地。', en: 'Naturally sweet Kabocha squash needs minimal added sugar.' },
+          orig: { zh: '原版：炼乳重糖美式南瓜派。', en: 'Original: Condensed milk heavy pie.' },
+          prepList: [
+            { zh: '贝贝南瓜蒸熟压成细腻南瓜泥', en: 'Steam & mash pumpkin smooth' },
+            { zh: '烤箱预热 {T}', en: 'Preheat oven to {T}' }
+          ],
+          antiFail: { zh: '防翻车红章：南瓜泥晾微温再拌蛋液，避免把鸡蛋烫成蛋花！', en: 'Cool pumpkin puree slightly before whisking in eggs!' },
+          steps: [
+            { badge: { zh: '搅匀 6m', en: 'Mix 6m' }, title: { zh: '调制丝滑南瓜布丁液', en: 'Whisk pumpkin custard' }, desc: { zh: '南瓜泥、鸡蛋、鲜牛奶与少许肉桂粉搅匀过筛，倒入烤碗。', en: 'Whisk pumpkin puree, eggs, milk & cinnamon; strain into baking dish.' } },
+            { badge: { zh: '烘烤 18m', en: 'Bake 18m' }, title: { zh: '烤至表面微焦晃动如布丁', en: 'Bake until jiggly' }, desc: { zh: '入炉 {T} 烤 18 分钟，至中心微微晃动即可出炉。', en: 'Bake at {T} for 18m until center slightly jiggles.' }, hasTimer: true },
+            { badge: { zh: '装饰 4m', en: 'Decor 4m' }, title: { zh: '点缀酸奶小幽灵', en: 'Pipe yogurt ghosts' }, desc: { zh: '稍微放凉后用厚酸奶挤出可爱小幽灵，点两颗黑芝麻当眼睛！', en: 'Pipe cute Greek yogurt ghosts with black sesame eyes!' } }
+          ]
+        }
+      ],
+
+      polaroids: [
+        { day: '周三', title: { zh: '番茄滑蛋大虾仁', en: 'Tomato Shrimp Eggs' }, note: '老公连吃两碗饭！', emoji: '🍤', rot: '-rotate-1' },
+        { day: '周一', title: { zh: '无麸质照烧鸡排', en: 'GF Teriyaki Chicken' }, note: '零剩菜成就 ✓', emoji: '🍱', rot: 'rotate-1' },
+        { day: '周日', title: { zh: '菌菇白玉豆腐汤', en: 'Mushroom Tofu Soup' }, note: '清掉临期香菇', emoji: '🍲', rot: '-rotate-1' }
+      ],
+
+      shop: [
+        { id: 's1', done: false, emoji: '🥚', name: { zh: '鲜鸡蛋 (12枚装)', en: 'Eggs (Dozen)' }, note: { zh: '冰箱只剩2个', en: 'Only 2 left' } },
+        { id: 's2', done: false, emoji: '🍅', name: { zh: '大番茄 4 个', en: 'Ripe Tomatoes ×4' }, note: { zh: '周末番茄虾仁用', en: 'For Tomato Shrimp' } },
+        { id: 's3', done: false, emoji: '🍶', name: { zh: '无麸质酱油', en: 'GF Tamari Sauce' }, note: { zh: '老爸无麸质常备', en: 'Dad GF staple' } }
+      ]
+    };
+
+    // =========================================================================
+    // 2. HELPERS & FRIDGE MATCHING ENGINE
+    // =========================================================================
+    function fmtT(c) { return state.unit === 'metric' ? `${c}°C` : `${Math.round(c * 9 / 5 + 32)}°F`; }
+
+    function showToast(msg) {
+      const slot = document.getElementById('toast-slot');
+      slot.innerHTML = `<div class="px-3.5 py-2 rounded-full bg-[#1E2022] text-[#FDFBF7] font-mono-tech text-[11px] font-semibold shadow-lg ticket-print">${msg}</div>`;
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => { slot.innerHTML = ''; }, 2100);
+    }
+
+    function hasIngredientInFridge(ingId) {
+      return state.fridge.some(f => f.id === ingId && f.level > 0);
+    }
+
+    function getRecipeMatchInfo(recipe) {
+      const total = recipe.ingredients.length;
+      const haveList = [];
+      const missingList = [];
+      let urgentRescued = 0;
+
+      recipe.ingredients.forEach(ing => {
+        const f = state.fridge.find(x => x.id === ing.id && x.level > 0);
+        if (f) {
+          haveList.push({ ...ing, fridgeItem: f });
+          if (f.zone === 'fridge' && f.days <= 2) urgentRescued++;
+        } else {
+          missingList.push(ing);
+        }
+      });
+
+      const pct = total ? Math.round((haveList.length / total) * 100) : 100;
+      const ready = missingList.length === 0;
+      return { total, haveList, missingList, pct, ready, urgentRescued };
+    }
+
+    function getFavoriteMatches(recipe) {
+      const kws = recipe.favKeywords || [];
+      const hits = [];
+      state.diners.filter(d => d.active).forEach(d => {
+        const matched = d.favorites.find(fav =>
+          kws.some(k => k.includes(fav) || fav.includes(k)) ||
+          recipe.title.zh.includes(fav)
+        );
+        if (matched) hits.push(`${d.name[state.lang]}·${matched}`);
+      });
+      return hits;
+    }
+
+    function getRegionFestivals() {
+      const fests = state.recipes.filter(r => r.category === 'festival');
+      if (state.region === 'all') return fests;
+      return fests.filter(f => f.region === state.region);
+    }
+
+    function getCurrentFestival() {
+      const list = getRegionFestivals();
+      if (!list.length) return null;
+      return list[state.festivalIndex % list.length];
+    }
+
+    // =========================================================================
+    // 3. FESTIVAL ONE-SHOT FALLING EMOJI ENGINE (5~8s)
+    // =========================================================================
+    function clearFestivalFx() {
+      const layer = document.getElementById('festival-fx-layer');
+      if (layer) layer.innerHTML = '';
+      if (state.fxTimer) {
+        clearTimeout(state.fxTimer);
+        state.fxTimer = null;
+      }
+    }
+
+    function triggerFestivalFx(fest) {
+      if (!fest) return;
+      const fxKey = `${fest.festId}-${state.region}`;
+      if (state.lastFxKey === fxKey) return;
+      state.lastFxKey = fxKey;
+      clearFestivalFx();
+
+      const layer = document.getElementById('festival-fx-layer');
+      const emojis = fest.fxEmojis || ['✨'];
+      const frag = document.createDocumentFragment();
+
+      for (let i = 0; i < 20; i++) {
+        const span = document.createElement('span');
+        span.className = 'fest-drop';
+        span.textContent = emojis[i % emojis.length];
+        const left = 4 + Math.random() * 90;
+        const size = 16 + Math.random() * 14;
+        const dur = (3.8 + Math.random() * 2.6).toFixed(2);
+        const delay = (Math.random() * 2.0).toFixed(2);
+        const drift = ((Math.random() - 0.5) * 60).toFixed(0);
+        const rot = ((Math.random() - 0.5) * 320).toFixed(0);
+        span.style.cssText = `left:${left}%;font-size:${size}px;--dur:${dur}s;--delay:${delay}s;--drift:${drift}px;--rot:${rot}deg;`;
+        frag.appendChild(span);
+      }
+      layer.appendChild(frag);
+      state.fxTimer = setTimeout(clearFestivalFx, 8200);
+    }
+
+    function applyFestivalChrome() {
+      const shell = document.getElementById('phone-shell');
+      const ribbon = document.getElementById('festival-top-ribbon');
+      const zh = state.lang === 'zh';
+      const fest = getCurrentFestival();
+
+      if (state.nearFestival && fest) {
+        shell.setAttribute('data-festival', fest.festId);
+        ribbon.innerHTML = `
+          <div class="festival-ribbon h-1.5 w-full"></div>
+          <div class="px-5 py-1 bg-[#1E2022] text-[#FDFBF7] flex items-center justify-between text-[10px] font-mono-tech">
+            <span>${fest.badge[state.lang]} · ${fest.skinName[state.lang]}</span>
+            <button onclick="cycleFestival()" class="underline underline-offset-2 opacity-85 hover:opacity-100 cursor-pointer">${zh ? '换个节日 ↻' : 'NEXT ↻'}</button>
+          </div>
+        `;
+        triggerFestivalFx(fest);
+      } else {
+        shell.removeAttribute('data-festival');
+        ribbon.innerHTML = '';
+        clearFestivalFx();
+      }
+    }
+
+    function cycleFestival() {
+      const list = getRegionFestivals();
+      state.festivalIndex = (state.festivalIndex + 1) % Math.max(1, list.length);
+      state.lastFxKey = null;
+      render();
+    }
+
+    // =========================================================================
+    // 4. INTERACTIONS & KITCHEN NAME EDITING
+    // =========================================================================
+    function startEditKitchenName() {
+      state.editingKitchenName = true;
+      renderHeader();
+      const inp = document.getElementById('kitchen-name-input');
+      if (inp) { inp.focus(); inp.select(); }
+    }
+
+    function saveKitchenName() {
+      const inp = document.getElementById('kitchen-name-input');
+      if (inp) {
+        const val = inp.value.trim();
+        if (val) {
+          state.kitchenName[state.lang] = val;
+          try { localStorage.setItem('chefclaw_kitchen_name', JSON.stringify(state.kitchenName)); } catch (e) {}
+          showToast(state.lang === 'zh' ? `厨房名称已改为「${val}」` : `Renamed to "${val}"`);
+        }
+      }
+      state.editingKitchenName = false;
+      renderHeader();
+    }
+
+    function cancelEditKitchenName() {
+      state.editingKitchenName = false;
+      renderHeader();
+    }
+
+    function toggleLang() {
+      state.lang = state.lang === 'zh' ? 'en' : 'zh';
+      render();
+      if (!document.getElementById('sheet-backdrop').classList.contains('hidden')) openSheet('settings');
+    }
+
+    function toggleUnit() {
+      state.unit = state.unit === 'metric' ? 'imperial' : 'metric';
+      render();
+      if (!document.getElementById('sheet-backdrop').classList.contains('hidden')) openSheet('settings');
+    }
+
+    function setRegion(r) {
+      state.region = r;
+      state.festivalIndex = 0;
+      state.nearFestival = true;
+      state.lastFxKey = null;
+      render();
+      if (!document.getElementById('sheet-backdrop').classList.contains('hidden')) openSheet('settings');
+    }
+
+    function toggleNearFestival(val) {
+      state.nearFestival = val;
+      if (!val) {
+        clearFestivalFx();
+        state.lastFxKey = null;
+      } else {
+        state.lastFxKey = null;
+      }
+      render();
+      if (!document.getElementById('sheet-backdrop').classList.contains('hidden')) openSheet('settings');
+    }
+
+    function switchTab(t) {
+      state.tab = t;
+      state.editingKitchenName = false;
+      render();
+    }
+
+    function togglePinIngredient(id) {
+      const idx = state.pinnedIngredientIds.indexOf(id);
+      if (idx >= 0) state.pinnedIngredientIds.splice(idx, 1);
+      else state.pinnedIngredientIds.push(id);
+      state.deckIndex = 0;
+      renderBody();
+    }
+
+    function clearPinnedIngredients() {
+      state.pinnedIngredientIds = [];
+      state.deckIndex = 0;
+      renderBody();
+    }
+
+    function getMainCandidates() {
+      const mains = state.recipes.filter(r => r.category === 'main');
+      if (state.pinnedIngredientIds.length > 0) {
+        return [...mains].sort((a, b) => {
+          const hitA = state.pinnedIngredientIds.filter(pid => a.ingredients.some(i => i.id === pid)).length;
+          const hitB = state.pinnedIngredientIds.filter(pid => b.ingredients.some(i => i.id === pid)).length;
+          if (hitB !== hitA) return hitB - hitA;
+          return getRecipeMatchInfo(b).pct - getRecipeMatchInfo(a).pct;
+        });
+      }
+      const moodMatched = mains.filter(r => r.mood === state.mood);
+      const others = mains.filter(r => r.mood !== state.mood);
+      return [...moodMatched, ...others];
+    }
+
+    function shuffleDinner() {
+      if (state.courseMode === 'main') {
+        const list = getMainCandidates();
+        state.deckIndex = (state.deckIndex + 1) % list.length;
+      } else {
+        const list = state.recipes.filter(r => r.category === 'dessert');
+        state.dessertIndex = (state.dessertIndex + 1) % list.length;
+      }
+      renderBody();
+    }
+
+    function selectMood(m) {
+      state.mood = m;
+      state.pinnedIngredientIds = [];
+      state.deckIndex = 0;
+      renderBody();
+    }
+
+    // 手动添加采购项（首屏、买菜页、+ 快捷抽屉共用）
+    function addShopItem(rawText, noteText) {
+      const val = (rawText || '').trim();
+      if (!val) return;
+      const emojiGuess = /面|粉|米|菇|干/.test(val) ? '📦' : /果|菜|茄|瓜|葱/.test(val) ? '🥬' : /肉|鸡|虾|鱼/.test(val) ? '🍖' : '🛒';
+      state.shop.unshift({
+        id: 's_' + Date.now() + Math.random().toString(16).slice(2, 5),
+        done: false,
+        emoji: emojiGuess,
+        name: { zh: val, en: val },
+        note: { zh: noteText || '手动加购', en: noteText || 'Manual add' }
+      });
+      renderBottomNav();
+      if (state.tab === 'shop') renderBody();
+      showToast(state.lang === 'zh' ? `已加入买菜单：${val}` : `Added to shop: ${val}`);
+    }
+
+    function handleQuickShopInput(inputId) {
+      const el = document.getElementById(inputId);
+      if (!el || !el.value.trim()) return;
+      addShopItem(el.value.trim());
+      el.value = '';
+    }
+
+    function addMissingToShop(recipeId) {
+      const r = state.recipes.find(x => x.id === recipeId);
+      if (!r) return;
+      const info = getRecipeMatchInfo(r);
+      if (!info.missingList.length) {
+        showToast(state.lang === 'zh' ? '所需食材冰箱已全部配齐 ✓' : 'All ingredients in stock ✓');
+        return;
+      }
+      info.missingList.forEach(m => {
+        const exists = state.shop.some(s => s.name.zh.includes(m.name.zh) && !s.done);
+        if (!exists) addShopItem(`${m.name[state.lang]} (${m.qty[state.unit]})`, r.title[state.lang].slice(0, 8));
+      });
+    }
+
+    function toggleShop(id) {
+      const s = state.shop.find(x => x.id === id);
+      if (s) { s.done = !s.done; render(); }
+    }
+
+    function removeShopItem(id) {
+      state.shop = state.shop.filter(x => x.id !== id);
+      render();
+    }
+
+    function restockShop() {
+      const bought = state.shop.filter(s => s.done);
+      bought.forEach(b => {
+        const isPantry = /面|菇|干|酱|粉|米|罐/.test(b.name.zh);
+        state.fridge.unshift({
+          id: 'n_' + Date.now() + Math.random().toString(16).slice(2, 5),
+          zone: isPantry ? 'pantry' : 'fridge',
+          shelf: isPantry ? 'pantry' : 'mid',
+          days: isPantry ? 180 : 7,
+          level: 4,
+          icon: b.emoji,
+          name: b.name,
+          qty: { metric: '1份', imperial: '1 pack' }
+        });
+      });
+      state.shop = state.shop.filter(s => !s.done);
+      state.tab = 'fridge';
+      render();
+      showToast(state.lang === 'zh' ? `已将 ${bought.length} 样归位入库 ✓` : `Restocked ${bought.length} items ✓`);
+    }
+
+    // =========================================================================
+    // 5. HEADER & BOTTOM NAV RENDERING
+    // =========================================================================
+    function renderHeader() {
+      const zh = state.lang === 'zh';
+      const titleWrap = document.getElementById('page-title-wrap');
+
+      if (state.tab === 'today' && state.editingKitchenName) {
+        titleWrap.innerHTML = `
+          <div class="flex items-center gap-1.5">
+            <input
+              id="kitchen-name-input"
+              type="text"
+              value="${state.kitchenName[state.lang]}"
+              maxlength="16"
+              onkeydown="if(event.key==='Enter')saveKitchenName();if(event.key==='Escape')cancelEditKitchenName();"
+              onblur="saveKitchenName()"
+              class="w-36 px-2 py-0.5 text-[16px] font-bold bg-white border border-[#1E2022] rounded-md outline-none text-[#1E2022]"
+            />
+            <button onmousedown="saveKitchenName()" class="px-2 py-1 rounded bg-[#1E2022] text-white font-mono-tech text-[10px] font-bold cursor-pointer">${zh ? '存' : 'OK'}</button>
+          </div>
+        `;
+      } else if (state.tab === 'today') {
+        titleWrap.innerHTML = `
+          <button onclick="startEditKitchenName()" class="group flex items-center gap-1.5 text-left cursor-pointer" title="${zh ? '点击修改厨房名称' : 'Click to rename kitchen'}">
+            <h1 class="text-[19px] font-extrabold tracking-tight text-[#1E2022] leading-tight truncate">${state.kitchenName[state.lang]}</h1>
+            <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-[#1E2022] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/>
+            </svg>
+          </button>
+        `;
+      } else {
+        const titles = {
+          fridge: { zh: '冰箱与储藏', en: 'Fridge & Pantry' },
+          recipes: { zh: '全部菜谱仓库', en: 'Recipe Vault' },
+          shop: { zh: '买菜小票', en: 'Grocery Ticket' }
+        };
+        titleWrap.innerHTML = `<h1 class="text-[19px] font-extrabold tracking-tight text-[#1E2022] leading-tight">${titles[state.tab][state.lang]}</h1>`;
+      }
+
+      document.getElementById('streak-pill').innerHTML = state.tab === 'today'
+        ? `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[4px] stamp-green font-mono-tech text-[10px] font-semibold">
+             <span>●</span>
+             <span>${zh ? '零浪费第 6 天 · 已省 ¥68' : 'ZERO WASTE D6 · SAVED $12'}</span>
+           </span>`
+        : `<span class="font-mono-tech text-[10px] uppercase tracking-wider text-slate-500">${
+            state.tab === 'fridge' ? 'COLD 4°C / FREEZE -18°C / PANTRY 22°C' :
+            state.tab === 'recipes' ? `${state.recipes.length} ARCHIVED RECIPES · STEP-BY-STEP` : 'THERMAL GROCERY TICKET'
+          }</span>`;
+
+      const activeDiners = state.diners.filter(d => d.active);
+      document.getElementById('header-avatars').innerHTML = activeDiners.map(d =>
+        `<span class="w-5 h-5 rounded-full ${d.bg} border border-white flex items-center justify-center text-[11px]">${d.emoji}</span>`
+      ).join('');
+      document.getElementById('header-diner-count').textContent = zh ? `${activeDiners.length}人` : `${activeDiners.length}`;
+    }
+
+    function renderBottomNav() {
+      const zh = state.lang === 'zh';
+      const expCount = state.fridge.filter(f => f.zone === 'fridge' && f.days <= 2 && f.level > 0).length;
+      const shopLeft = state.shop.filter(s => !s.done).length;
+
+      const navBtn = (id, labelZh, labelEn, iconSvg, badge) => {
+        const active = state.tab === id;
+        return `
+          <button onclick="switchTab('${id}')" class="relative flex flex-col items-center gap-1 w-16 press cursor-pointer ${active ? 'text-[#1E2022]' : 'text-slate-400'}">
+            <div class="relative px-3.5 py-1 rounded-full transition-colors ${active ? 'bg-white shadow-xs border border-slate-200/80' : ''}">
+              ${iconSvg(active)}
+              ${badge ? `<span class="absolute -top-1 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#D94832] text-white font-mono-tech text-[9px] font-bold flex items-center justify-center shadow-xs">${badge}</span>` : ''}
+            </div>
+            <span class="text-[10px] font-bold tracking-tight">${zh ? labelZh : labelEn}</span>
+          </button>
+        `;
+      };
+
+      const iconToday = (a) => `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none"><path d="M4 15a8 8 0 0 1 16 0H4Z" fill="${a ? '#D94832' : 'currentColor'}" fill-opacity="${a ? '0.18' : '0.08'}" stroke="${a ? '#D94832' : 'currentColor'}" stroke-width="1.8" stroke-linejoin="round"/><path d="M2.5 18h19M12 5v2" stroke="${a ? '#1E2022' : 'currentColor'}" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+      const iconFridge = (a) => `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none"><rect x="5" y="2.5" width="14" height="19" rx="3" fill="${a ? '#0284C7' : 'currentColor'}" fill-opacity="${a ? '0.14' : '0.08'}" stroke="${a ? '#1E2022' : 'currentColor'}" stroke-width="1.8"/><path d="M5 10h14" stroke="${a ? '#1E2022' : 'currentColor'}" stroke-width="1.8"/><path d="M8.5 6v1.8M8.5 13v3" stroke="${a ? '#0284C7' : 'currentColor'}" stroke-width="2" stroke-linecap="round"/></svg>`;
+      const iconRecipes = (a) => `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H19v19H7.5A2.5 2.5 0 0 1 5 18.5v-14Z" fill="${a ? '#D97706' : 'currentColor'}" fill-opacity="${a ? '0.16' : '0.08'}" stroke="${a ? '#1E2022' : 'currentColor'}" stroke-width="1.8"/><path d="M13 2v6l2-1.5L17 8V2" fill="${a ? '#D94832' : 'currentColor'}" stroke="${a ? '#D94832' : 'currentColor'}" stroke-width="1.4" stroke-linejoin="round"/><path d="M5 18.5A2.5 2.5 0 0 1 7.5 16H19" stroke="${a ? '#1E2022' : 'currentColor'}" stroke-width="1.8"/></svg>`;
+      const iconShop = (a) => `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none"><path d="M5 3h14v18l-2.3-1.5-2.3 1.5-2.4-1.5-2.4 1.5-2.3-1.5L5 21V3Z" fill="${a ? '#1F6F54' : 'currentColor'}" fill-opacity="${a ? '0.16' : '0.08'}" stroke="${a ? '#1E2022' : 'currentColor'}" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 9h7M8.5 13h4.5" stroke="${a ? '#1F6F54' : 'currentColor'}" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+
+      document.getElementById('bottom-nav').innerHTML = `
+        ${navBtn('today', '今天', 'Today', iconToday, 0)}
+        ${navBtn('fridge', '冰箱', 'Fridge', iconFridge, expCount)}
+        <button onclick="openSheet('quickAdd')" class="-mt-5 w-12 h-12 rounded-2xl bg-[#1E2022] text-[#FDFBF7] shadow-lg shadow-slate-900/25 flex items-center justify-center press border-2 border-white relative cursor-pointer" title="${zh ? '快捷记一笔 / 加购' : 'Quick Add'}">
+          <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#D94832]"></span>
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        ${navBtn('recipes', '菜谱', 'Recipes', iconRecipes, 0)}
+        ${navBtn('shop', '买菜', 'Shop', iconShop, shopLeft)}
+      `;
+    }
+
+    // =========================================================================
+    // 6. TAB 1: TODAY (FRIDGE CROSS-SECTION + THERMAL TICKET)
+    // =========================================================================
+    function renderToday() {
+      const zh = state.lang === 'zh';
+      const coldItems = state.fridge.filter(f => f.zone === 'fridge' || f.zone === 'low').slice(0, 4);
+      const pantryItems = state.fridge.filter(f => f.zone === 'pantry');
+
+      const mainList = getMainCandidates();
+      const dessertList = state.recipes.filter(r => r.category === 'dessert');
+      const card = state.courseMode === 'main'
+        ? mainList[state.deckIndex % mainList.length]
+        : dessertList[state.dessertIndex % dessertList.length];
+
+      const matchInfo = getRecipeMatchInfo(card);
+      const favHits = getFavoriteMatches(card);
+      const fest = state.nearFestival ? getCurrentFestival() : null;
+
+      const moods = [
+        ['rescue', zh ? '清冰箱优先' : 'Rescue'],
+        ['fast', zh ? '15m 极速' : '15m Fast'],
+        ['light', zh ? '轻盈减脂' : 'Light'],
+        ['hearty', zh ? '下饭硬菜' : 'Hearty']
+      ];
+
+      return `
+        <!-- 1. 冷冽空间区：冰箱解剖预览 + 常温干货条 -->
+        <section class="relative rounded-2xl fridge-cavity p-3.5 overflow-hidden">
+          <div class="pointer-events-none absolute top-0 inset-x-0 h-8 fridge-led-glow"></div>
+
+          <div class="relative flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <span class="font-mono-tech text-[10px] font-bold tracking-wider uppercase text-sky-900">FRIDGE · 4°C</span>
+              <span class="text-[11px] text-slate-500">${zh ? '点选食材点名入菜' : 'Tap to pin'}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              ${state.pinnedIngredientIds.length > 0 ? `<button onclick="clearPinnedIngredients()" class="font-mono-tech text-[10px] text-[#D94832] underline cursor-pointer">${zh ? '清空' : 'Clear'}</button>` : ''}
+              <button onclick="switchTab('fridge')" class="font-mono-tech text-[10px] font-semibold text-sky-700 cursor-pointer">${zh ? `全部 ${state.fridge.length} ›` : `ALL ${state.fridge.length} ›`}</button>
+            </div>
+          </div>
+
+          <!-- 磨砂玻璃搁板 -->
+          <div class="grid grid-cols-4 gap-2 pb-2">
+            ${coldItems.map(item => {
+              const urgent = item.days <= 2 && item.level > 0;
+              const pinned = state.pinnedIngredientIds.includes(item.id);
+              return `
+                <button onclick="togglePinIngredient('${item.id}')" class="relative flex flex-col items-center py-2 px-1 rounded-xl acrylic-box transition-all press cursor-pointer ${pinned ? 'ring-2 ring-[#D94832] bg-white' : ''}">
+                  ${urgent ? `<span class="absolute -top-1.5 -right-1 px-1 py-0.2 rounded bg-[#D94832] text-white font-mono-tech text-[8px] font-bold">${item.days}D</span>` : ''}
+                  <span class="text-2xl leading-none">${item.icon}</span>
+                  <span class="text-[10px] font-semibold text-[#1E2022] mt-1.5 truncate max-w-full">${item.name[state.lang]}</span>
+                  <div class="flex gap-0.5 mt-1 w-8">
+                    ${[1, 2, 3, 4].map(n => `<span class="h-1 flex-1 rounded-[1px] ${n <= item.level ? (urgent ? 'bg-[#D94832]' : 'bg-[#1F6F54]') : 'bg-slate-200'}"></span>`).join('')}
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+          <div class="h-2 rounded-full glass-shelf mb-2.5"></div>
+
+          <!-- 冷冻抽屉 + 磁吸解冻便签 -->
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200/70">
+            <span class="font-mono-tech text-[10px] text-sky-900/80">🧊 -18°C · ${zh ? '冻虾仁 (80d)' : 'Shrimp (80d)'}</span>
+            <button onclick="state.thawChecked=!state.thawChecked;renderBody();" class="px-2 py-0.5 rounded bg-[#FEF3C7] border border-amber-300/80 text-[10px] font-semibold text-amber-950 press cursor-pointer ${state.thawChecked ? 'opacity-50 line-through' : ''}">
+              📌 ${zh ? (state.thawChecked ? '已挪冻虾解冻 ✓' : '睡前挪冻虾解冻') : (state.thawChecked ? 'Thaw Done ✓' : 'Thaw shrimp')}
+            </button>
+          </div>
+
+          <!-- 常温干货与速食条 (PANTRY 22°C) -->
+          <div class="mt-2.5 p-2 rounded-xl pantry-shelf flex items-center justify-between gap-2">
+            <span class="font-mono-tech text-[9px] font-bold text-amber-950/75 uppercase shrink-0">PANTRY 22°C</span>
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              ${pantryItems.map(p => `
+                <button onclick="togglePinIngredient('${p.id}')" class="px-2 py-0.5 rounded-md bg-white/80 border text-[10px] font-medium whitespace-nowrap press cursor-pointer ${state.pinnedIngredientIds.includes(p.id) ? 'border-[#D94832] text-[#D94832] font-bold' : 'border-amber-900/15 text-[#1E2022]'}">
+                  ${p.icon} ${p.name[state.lang]}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. 首屏直达：手动添加要买的东西 -->
+        <section class="flex items-center gap-2 bg-white/90 border border-slate-300/75 rounded-xl px-3 py-2 shadow-xs">
+          <span class="font-mono-tech text-[10px] font-bold text-[#1F6F54] shrink-0">+ BUY</span>
+          <input
+            id="home-shop-input"
+            type="text"
+            placeholder="${zh ? '想到要买啥？直接输入回车进买菜单...' : 'Quick add to grocery ticket...'}"
+            onkeydown="if(event.key==='Enter')handleQuickShopInput('home-shop-input')"
+            class="flex-1 bg-transparent text-xs text-[#1E2022] placeholder:text-slate-400 outline-none"
+          />
+          <button onclick="handleQuickShopInput('home-shop-input')" class="px-2.5 py-1 rounded-lg bg-[#1E2022] text-[#FDFBF7] font-mono-tech text-[10px] font-bold press cursor-pointer shrink-0">
+            ${zh ? '加入' : 'ADD'}
+          </button>
+        </section>
+
+        <!-- 3. 节日限定菜肴预告副券（仅临近节日时显示） -->
+        ${fest ? (() => {
+          const fMatch = getRecipeMatchInfo(fest);
+          return `
+            <section class="rounded-xl bg-[#FDFBF7] border border-slate-300/80 overflow-hidden shadow-xs">
+              <div class="festival-ribbon h-1.5 w-full"></div>
+              <div class="p-3 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-mono-tech text-[10px] font-bold px-1.5 py-0.5 rounded stamp-red">${fest.badge[state.lang]}</span>
+                  <button onclick="cycleFestival()" class="font-mono-tech text-[10px] text-slate-500 hover:text-[#1E2022] cursor-pointer">${zh ? '↻ 切换节日' : '↻ NEXT'}</button>
+                </div>
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 class="text-sm font-bold text-[#1E2022]">${fest.emoji} ${fest.title[state.lang]}</h3>
+                    <p class="text-[11px] text-slate-500 mt-0.5">${fest.safeNote[state.lang]}</p>
+                  </div>
+                  <span class="font-mono-tech text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 shrink-0">${fMatch.pct}%</span>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5 pt-1">
+                  <button onclick="openSheet('recipe', '${fest.id}')" class="py-1.5 rounded-lg bg-slate-100 text-[#1E2022] font-mono-tech text-[10px] font-bold press cursor-pointer">${zh ? '看步骤' : 'STEPS'}</button>
+                  <button onclick="addMissingToShop('${fest.id}')" class="py-1.5 rounded-lg border border-slate-300 text-[#1E2022] font-mono-tech text-[10px] font-bold press cursor-pointer">${zh ? '+ 缺料加购' : '+ MISSING'}</button>
+                  <button onclick="openFocusCook('${fest.id}', 'overview')" class="py-1.5 rounded-lg bg-[#D94832] text-white font-mono-tech text-[10px] font-bold press cursor-pointer">${zh ? '出单跟做 →' : 'COOK →'}</button>
+                </div>
+              </div>
+            </section>
+          `;
+        })() : ''}
+
+        <!-- 4. 主菜区 / 甜品区 双轨切换 + 心情筛选 -->
+        <section class="space-y-2.5">
+          <div class="grid grid-cols-2 p-1 rounded-xl bg-slate-200/80 border border-slate-300/60">
+            <button onclick="state.courseMode='main';renderBody();" class="py-1.5 rounded-lg font-mono-tech text-[11px] font-bold transition-all cursor-pointer ${state.courseMode === 'main' ? 'bg-white text-[#1E2022] shadow-xs' : 'text-slate-500'}">
+              01 ${zh ? '主菜区 · MAIN' : 'MAIN COURSE'}
+            </button>
+            <button onclick="state.courseMode='dessert';renderBody();" class="py-1.5 rounded-lg font-mono-tech text-[11px] font-bold transition-all cursor-pointer ${state.courseMode === 'dessert' ? 'bg-white text-[#1E2022] shadow-xs' : 'text-slate-500'}">
+              02 ${zh ? '甜品区 · SWEET' : 'DESSERT'}
+            </button>
+          </div>
+
+          ${state.courseMode === 'main' ? `
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              ${moods.map(([k, txt]) => `
+                <button onclick="selectMood('${k}')" class="px-2.5 py-1 rounded-md font-mono-tech text-[11px] font-semibold whitespace-nowrap press cursor-pointer ${state.mood === k && !state.pinnedIngredientIds.length ? 'bg-[#1E2022] text-[#FDFBF7]' : 'bg-white/80 text-slate-600 border border-slate-300/70'}">${txt}</button>
+              `).join('')}
+              <button onclick="openSheet('diners')" class="px-2.5 py-1 rounded-md font-mono-tech text-[11px] font-semibold whitespace-nowrap bg-rose-50 text-[#D94832] border border-rose-200 press cursor-pointer">
+                ♥ ${zh ? '家人最爱' : 'Favs'}
+              </button>
+            </div>
+          ` : ''}
+
+          <!-- 5. 温暖纸质区：带金属夹与锯齿边的热敏出餐小票 -->
+          <div class="relative pt-3 ticket-print">
+            <div class="absolute top-0 left-1/2 -translate-x-1/2 w-16 h-4 rounded-t-md metal-clip z-10 flex items-center justify-center">
+              <div class="w-7 h-1 rounded-full bg-slate-600/50"></div>
+            </div>
+
+            <div class="thermal-ticket rounded-t-lg px-4 pt-5 pb-4 border-x border-t border-slate-200/80 space-y-3">
+              <!-- 小票抬头 -->
+              <div class="flex items-center justify-between border-b border-dashed border-slate-300 pb-2">
+                <div class="font-mono-tech text-[10px] text-slate-500">
+                  ORDER #00${state.courseMode === 'main' ? state.deckIndex + 1 : state.dessertIndex + 7} · ⏱ ${card.time}
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="px-1.5 py-0.5 rounded font-mono-tech text-[10px] font-bold ${matchInfo.ready ? 'stamp-green' : 'stamp-red'}">
+                    ${zh ? `冰箱命中 ${matchInfo.pct}%` : `MATCH ${matchInfo.pct}%`}
+                  </span>
+                </div>
+              </div>
+
+              <!-- 菜名与标签 -->
+              <div onclick="openSheet('recipe', '${card.id}')" class="cursor-pointer group">
+                <div class="flex items-start justify-between gap-2">
+                  <h2 class="text-[16px] font-extrabold text-[#1E2022] leading-snug group-hover:text-[#D94832] transition-colors">
+                    ${card.title[state.lang]}
+                  </h2>
+                  <span class="text-3xl shrink-0">${card.emoji}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                  <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono-tech text-[10px] font-semibold">${card.tag[state.lang]}</span>
+                  ${favHits.length ? `<span class="px-1.5 py-0.5 rounded stamp-red font-mono-tech text-[10px] font-bold">★ ${zh ? '命中' : 'HIT'} ${favHits[0]}</span>` : ''}
+                  ${matchInfo.urgentRescued > 0 ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-mono-tech text-[10px] font-bold">⚡ ${zh ? `救临期×${matchInfo.urgentRescued}` : `RESCUE×${matchInfo.urgentRescued}`}</span>` : ''}
+                </div>
+              </div>
+
+              <!-- 实时冰箱库存核对明细 -->
+              <div class="border-y border-dashed border-slate-300 py-2.5 space-y-1">
+                ${card.ingredients.map(ing => {
+                  const ok = hasIngredientInFridge(ing.id);
+                  return `
+                    <div class="flex items-center justify-between font-mono-tech text-[11px]">
+                      <span class="${ok ? 'text-[#1E2022]' : 'text-[#D94832] font-semibold'}">${ing.name[state.lang]}</span>
+                      <span class="flex-1 border-b border-dotted border-slate-300 mx-2"></span>
+                      <span class="${ok ? 'text-[#1F6F54]' : 'text-[#D94832] font-bold'}">${ing.qty[state.unit]} ${ok ? '[✓]' : '[缺]'}</span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <!-- 营养/甜度刻度与忌口校验 -->
+              <div class="space-y-1.5">
+                <div class="flex items-center justify-between text-[10px] font-mono-tech">
+                  <span class="text-[#1F6F54] font-semibold">🛡️ ${card.safeNote[state.lang]}</span>
+                  <button onclick="state.myVoted=!state.myVoted;renderBody();" class="text-slate-600 font-bold cursor-pointer">
+                    ${(card.votes || []).join(' ')} ${state.myVoted ? '👩🏻❤️' : '🤍'}
+                  </button>
+                </div>
+                ${state.courseMode === 'main' && card.bento ? `
+                  <div class="h-1.5 w-full rounded-full overflow-hidden flex gap-0.5 bg-slate-200/80">
+                    <div style="width:${card.bento.veg}%" class="bg-[#1F6F54]"></div>
+                    <div style="width:${card.bento.pro}%" class="bg-[#D94832]"></div>
+                    <div style="width:${card.bento.carb}%" class="bg-amber-500"></div>
+                  </div>
+                ` : `
+                  <div class="flex items-center justify-between font-mono-tech text-[10px] text-slate-500">
+                    <span>${zh ? `甜度 ${card.sweetness || 30}%` : `SWEET ${card.sweetness || 30}%`}</span>
+                    <span>${card.kcal || '150 kcal'}</span>
+                  </div>
+                `}
+              </div>
+
+              <!-- 操作按钮：换一桌 / 看步骤 / 出单总览 -->
+              <div class="grid grid-cols-12 gap-1.5 pt-1">
+                <button onclick="shuffleDinner()" class="col-span-3 py-2.5 rounded-lg bg-slate-100 border border-slate-300/80 text-[#1E2022] font-mono-tech text-[11px] font-bold press cursor-pointer">
+                  ↻ ${zh ? '换桌' : 'NEXT'}
+                </button>
+                <button onclick="openSheet('recipe', '${card.id}')" class="col-span-3 py-2.5 rounded-lg bg-white border border-slate-300 text-[#1E2022] font-mono-tech text-[11px] font-bold press cursor-pointer">
+                  ${zh ? '看步骤' : 'STEPS'}
+                </button>
+                <button onclick="openFocusCook('${card.id}', 'overview')" class="col-span-6 py-2.5 rounded-lg bg-[#1E2022] text-[#FDFBF7] font-mono-tech text-[11px] font-bold shadow-sm press cursor-pointer">
+                  🍳 ${zh ? '出单 · 总览跟做' : 'COOK TICKET →'}
+                </button>
+              </div>
+            </div>
+            <div class="serrated-bottom"></div>
+          </div>
+        </section>
+
+        <!-- 6. 本周热乎饭拍立得记录 -->
+        <section class="space-y-2 pt-1">
+          <div class="flex items-center justify-between px-0.5">
+            <span class="font-mono-tech text-[10px] font-bold uppercase tracking-wider text-slate-500">MEAL LOG · ${zh ? '本周热乎饭' : 'THIS WEEK'}</span>
+            <span class="font-mono-tech text-[10px] text-slate-400">${state.polaroids.length} ${zh ? '顿' : 'MEALS'}</span>
+          </div>
+          <div class="flex gap-2.5 overflow-x-auto no-scrollbar py-1">
+            ${state.polaroids.map(p => `
+              <div class="w-28 shrink-0 bg-[#FDFBF7] p-2 rounded-lg shadow-xs border border-slate-200 ${p.rot}">
+                <div class="h-14 rounded bg-[#EEF1F4] flex items-center justify-center text-2xl relative">
+                  <span>${p.emoji}</span>
+                  <span class="absolute top-1 left-1 font-mono-tech text-[8px] font-bold bg-white/90 px-1 rounded text-slate-700">${p.day}</span>
+                </div>
+                <div class="mt-1.5 text-[11px] font-bold text-[#1E2022] truncate">${p.title[state.lang]}</div>
+                <div class="text-[9px] text-slate-400 truncate">${p.note}</div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `;
+    }
+
+    // =========================================================================
+    // 7. TAB 2: FRIDGE & PANTRY (WITH SEARCH BAR)
+    // =========================================================================
+    function renderFridge() {
+      const zh = state.lang === 'zh';
+      const filters = [
+        ['all', zh ? '全部' : 'All'],
+        ['fridge', zh ? '冷藏 4°C' : 'Fridge'],
+        ['freezer', zh ? '冷冻 -18°C' : 'Freezer'],
+        ['pantry', zh ? '常温 22°C' : 'Pantry'],
+        ['low', zh ? '快没了' : 'Low']
+      ];
+
+      return `
+        <!-- 冰箱食材搜索栏 -->
+        <div class="flex items-center gap-2 bg-white border border-slate-300/80 rounded-xl px-3 py-2 shadow-xs">
+          <svg class="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input
+            id="fridge-search-input"
+            type="text"
+            value="${state.fridgeSearch}"
+            oninput="state.fridgeSearch=this.value;renderFridgeListOnly();"
+            placeholder="${zh ? '搜索冰箱或常温柜食材...' : 'Search fridge & pantry items...'}"
+            class="flex-1 bg-transparent text-xs text-[#1E2022] placeholder:text-slate-400 outline-none"
+          />
+          ${state.fridgeSearch ? `<button onclick="state.fridgeSearch='';renderBody();" class="text-slate-400 hover:text-[#1E2022] text-xs font-bold px-1 cursor-pointer">✕</button>` : ''}
+        </div>
+
+        <!-- 温区筛选 -->
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+          ${filters.map(([k, txt]) => `
+            <button onclick="state.fridgeZone='${k}';renderBody();" class="px-3 py-1.5 rounded-md font-mono-tech text-[11px] font-semibold whitespace-nowrap press cursor-pointer ${state.fridgeZone === k ? 'bg-[#1E2022] text-[#FDFBF7]' : 'bg-white text-slate-600 border border-slate-300/70'}">${txt}</button>
+          `).join('')}
+        </div>
+
+        <div id="fridge-list-container" class="space-y-3">
+          ${buildFridgeListHtml()}
+        </div>
+      `;
+    }
+
+    function renderFridgeListOnly() {
+      const box = document.getElementById('fridge-list-container');
+      if (box) box.innerHTML = buildFridgeListHtml();
+    }
+
+    function buildFridgeListHtml() {
+      const zh = state.lang === 'zh';
+      const q = state.fridgeSearch.trim().toLowerCase();
+      const items = state.fridge.filter(f => {
+        const matchZone = state.fridgeZone === 'all' ? true : f.zone === state.fridgeZone;
+        const matchQ = !q || f.name.zh.toLowerCase().includes(q) || f.name.en.toLowerCase().includes(q);
+        return matchZone && matchQ;
+      });
+
+      if (!items.length) {
+        return `<div class="py-10 text-center font-mono-tech text-xs text-slate-400 bg-white/60 rounded-2xl border border-dashed border-slate-300">${zh ? '没有找到匹配的食材' : 'No matching items'}</div>`;
+      }
+
+      const renderCard = (item) => {
+        const urgent = item.zone === 'fridge' && item.days <= 2 && item.level > 0;
+        return `
+          <button onclick="openSheet('item', '${item.id}')" class="text-left rounded-xl p-2.5 acrylic-box flex flex-col justify-between gap-2 press cursor-pointer">
+            <div class="flex items-start justify-between">
+              <span class="text-2xl leading-none">${item.icon}</span>
+              <span class="font-mono-tech text-[9px] font-bold px-1.5 py-0.5 rounded ${urgent ? 'bg-[#D94832] text-white' : 'bg-slate-100 text-slate-600'}">
+                ${item.zone === 'freezer' ? `🧊${item.days}d` : item.zone === 'pantry' ? `📦${item.days}d` : `${item.days}d`}
+              </span>
+            </div>
+            <div>
+              <div class="text-xs font-bold text-[#1E2022] truncate ${item.level === 0 ? 'line-through opacity-45' : ''}">${item.name[state.lang]}</div>
+              <div class="font-mono-tech text-[10px] text-slate-500 mt-0.5">${item.qty[state.unit]}</div>
+              <div class="flex gap-1 mt-1.5">
+                ${[1, 2, 3, 4].map(n => `<span class="h-1 flex-1 rounded-[1px] ${n <= item.level ? (urgent ? 'bg-[#D94832]' : 'bg-[#1F6F54]') : 'bg-slate-200'}"></span>`).join('')}
+              </div>
+            </div>
+          </button>
+        `;
+      };
+
+      const cold = items.filter(i => i.zone === 'fridge' || i.zone === 'low');
+      const freeze = items.filter(i => i.zone === 'freezer');
+      const pantry = items.filter(i => i.zone === 'pantry');
+
+      return `
+        ${cold.length ? `
+          <div class="rounded-2xl fridge-cavity p-3.5 space-y-2.5">
+            <div class="font-mono-tech text-[10px] font-bold text-sky-900 uppercase">CHILLER · 冷藏层 (4°C)</div>
+            <div class="grid grid-cols-2 gap-2.5">${cold.map(renderCard).join('')}</div>
+            <div class="h-2 rounded-full glass-shelf"></div>
+          </div>
+        ` : ''}
+        ${freeze.length ? `
+          <div class="rounded-2xl bg-sky-50/90 border border-sky-200/80 p-3.5 space-y-2.5">
+            <div class="font-mono-tech text-[10px] font-bold text-sky-900 uppercase">FREEZER · 冷冻室 (-18°C)</div>
+            <div class="grid grid-cols-2 gap-2.5">${freeze.map(renderCard).join('')}</div>
+          </div>
+        ` : ''}
+        ${pantry.length ? `
+          <div class="rounded-2xl pantry-shelf p-3.5 space-y-2.5">
+            <div class="font-mono-tech text-[10px] font-bold text-amber-950 uppercase">PANTRY · 常温干货与速食 (22°C)</div>
+            <div class="grid grid-cols-2 gap-2.5">${pantry.map(renderCard).join('')}</div>
+          </div>
+        ` : ''}
+      `;
+    }
+
+    // =========================================================================
+    // 8. TAB 3: FULL RECIPE VAULT (ALL RECIPES + INSTANT SEARCH + STEPS)
+    // =========================================================================
+    function renderRecipes() {
+      const zh = state.lang === 'zh';
+      const total = state.recipes.length;
+      const mainCnt = state.recipes.filter(r => r.category === 'main').length;
+      const dessertCnt = state.recipes.filter(r => r.category === 'dessert').length;
+      const festCnt = state.recipes.filter(r => r.category === 'festival').length;
+      const readyCnt = state.recipes.filter(r => getRecipeMatchInfo(r).ready).length;
+
+      const cats = [
+        ['all', `${zh ? '全部' : 'All'} (${total})`],
+        ['main', `${zh ? '主菜' : 'Main'} (${mainCnt})`],
+        ['dessert', `${zh ? '甜品' : 'Sweet'} (${dessertCnt})`],
+        ['festival', `${zh ? '节日' : 'Fest'} (${festCnt})`],
+        ['ready', `${zh ? '菜全齐' : 'Ready'} (${readyCnt})`]
+      ];
+
+      const hotTags = zh ? ['鸡腿', '豆腐', '虾仁', '布丁', '春节', '圣诞'] : ['Chicken', 'Tofu', 'Shrimp', 'Pudding', 'Christmas'];
+
+      return `
+        <!-- 菜谱仓库搜索栏 -->
+        <div class="space-y-2">
+          <div class="flex items-center gap-2 bg-white border border-slate-300/85 rounded-xl px-3 py-2.5 shadow-xs focus-within:border-[#1E2022]">
+            <svg class="w-4 h-4 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input
+              id="recipe-search-input"
+              type="text"
+              value="${state.recipeSearch}"
+              oninput="state.recipeSearch=this.value;renderRecipeListOnly();"
+              placeholder="${zh ? '搜菜名、食材、步骤或节日（如：豆腐/圣诞）' : 'Search dish, ingredient, or holiday...'}"
+              class="flex-1 bg-transparent text-xs text-[#1E2022] placeholder:text-slate-400 outline-none"
+            />
+            ${state.recipeSearch ? `<button onclick="state.recipeSearch='';renderBody();" class="text-slate-400 hover:text-[#1E2022] text-xs font-bold px-1 cursor-pointer">✕</button>` : ''}
+          </div>
+
+          <!-- 快捷搜索热词 -->
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <span class="font-mono-tech text-[10px] text-slate-400 shrink-0">${zh ? '热搜:' : 'TRY:'}</span>
+            ${hotTags.map(t => `
+              <button onclick="state.recipeSearch='${t}';renderBody();" class="px-2 py-0.5 rounded bg-white/80 border border-slate-200 text-[10px] text-slate-600 hover:border-[#1E2022] whitespace-nowrap cursor-pointer press">${t}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- 分类筛选条 -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          ${cats.map(([k, txt]) => `
+            <button onclick="state.recipeCategory='${k}';renderBody();" class="px-2.5 py-1.5 rounded-md font-mono-tech text-[11px] font-semibold whitespace-nowrap press cursor-pointer ${state.recipeCategory === k ? 'bg-[#1E2022] text-[#FDFBF7]' : 'bg-white text-slate-600 border border-slate-300/70'}">${txt}</button>
+          `).join('')}
+        </div>
+
+        <!-- 全部菜谱列表容器（实时更新不失焦） -->
+        <div id="recipe-list-container" class="space-y-2.5">
+          ${buildRecipeListHtml()}
+        </div>
+      `;
+    }
+
+    function renderRecipeListOnly() {
+      const box = document.getElementById('recipe-list-container');
+      if (box) box.innerHTML = buildRecipeListHtml();
+    }
+
+    function buildRecipeListHtml() {
+      const zh = state.lang === 'zh';
+      const q = state.recipeSearch.trim().toLowerCase();
+
+      const filtered = state.recipes.filter(r => {
+        const info = getRecipeMatchInfo(r);
+        if (state.recipeCategory === 'ready' && !info.ready) return false;
+        if (['main', 'dessert', 'festival'].includes(state.recipeCategory) && r.category !== state.recipeCategory) return false;
+
+        if (!q) return true;
+        const haystack = [
+          r.title.zh, r.title.en, r.source, r.tag.zh, r.tag.en, r.safeNote.zh,
+          ...r.ingredients.map(i => i.name.zh + ' ' + i.name.en),
+          ...r.steps.map(s => s.title.zh + ' ' + s.desc.zh)
+        ].join(' ').toLowerCase();
+        return haystack.includes(q);
+      });
+
+      if (!filtered.length) {
+        return `
+          <div class="py-12 text-center bg-[#FDFBF7] rounded-xl border border-dashed border-slate-300 space-y-2">
+            <div class="text-2xl">🔎</div>
+            <div class="font-mono-tech text-xs text-slate-500">${zh ? `未找到包含「${state.recipeSearch}」的菜谱` : `No recipes matching "${state.recipeSearch}"`}</div>
+            <button onclick="state.recipeSearch='';state.recipeCategory='all';renderBody();" class="px-3 py-1 rounded-md bg-[#1E2022] text-white font-mono-tech text-[10px] font-bold cursor-pointer">${zh ? '重置筛选查看全部' : 'SHOW ALL'}</button>
+          </div>
+        `;
+      }
+
+      const catLabel = {
+        main: { zh: '主菜', en: 'MAIN', cls: 'bg-slate-100 text-slate-700' },
+        dessert: { zh: '甜品', en: 'SWEET', cls: 'bg-amber-100 text-amber-900' },
+        festival: { zh: '节日限定', en: 'FESTIVAL', cls: 'bg-rose-100 text-[#D94832]' }
+      };
+
+      return filtered.map(r => {
+        const info = getRecipeMatchInfo(r);
+        const c = catLabel[r.category];
+        return `
+          <div onclick="openSheet('recipe', '${r.id}')" class="bg-[#FDFBF7] rounded-xl border border-slate-300/75 p-3.5 shadow-xs cursor-pointer press space-y-2.5 hover:border-[#1E2022]/40 transition-colors">
+            <div class="flex items-start gap-3">
+              <div class="w-12 h-12 rounded-xl bg-[#EEF1F4] border border-slate-200 flex items-center justify-center text-2xl shrink-0">${r.emoji}</div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded font-mono-tech text-[9px] font-bold ${c.cls}">${c[state.lang]}</span>
+                  <span class="font-mono-tech text-[10px] text-slate-400">⏱ ${r.time} · ${r.steps.length}${zh ? '步' : ' steps'}</span>
+                  <span class="ml-auto px-1.5 py-0.5 rounded font-mono-tech text-[9px] font-bold ${info.ready ? 'stamp-green' : 'stamp-red'}">
+                    ${info.ready ? (zh ? '菜全齐' : 'READY') : (zh ? `缺${info.missingList.length}样` : `NEED ${info.missingList.length}`)}
+                  </span>
+                </div>
+                <h3 class="text-sm font-bold text-[#1E2022] leading-snug mt-1">${r.title[state.lang]}</h3>
+                <div class="text-[11px] text-slate-500 truncate mt-0.5">${r.ingredients.map(i => i.name[state.lang]).join(' · ')}</div>
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-dashed border-slate-200 flex items-center justify-between">
+              <span class="font-mono-tech text-[10px] text-slate-400">${r.source}</span>
+              <span class="font-mono-tech text-[10px] font-bold text-[#D94832]">${zh ? '打开看具体做法 →' : 'VIEW STEPS →'}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 9. TAB 4: THERMAL GROCERY TICKET (SHOP)
+    // =========================================================================
+    function renderShop() {
+      const zh = state.lang === 'zh';
+      const checked = state.shop.filter(s => s.done).length;
+      const staples = zh ? ['番茄', '鸡蛋', '鲜奶', '蒜头', '嫩豆腐', '泡面'] : ['Tomatoes', 'Eggs', 'Milk', 'Garlic', 'Tofu'];
+
+      return `
+        <div class="relative pt-3">
+          <div class="absolute top-0 left-1/2 -translate-x-1/2 w-16 h-4 rounded-t-md metal-clip z-10"></div>
+
+          <div class="thermal-ticket rounded-t-lg px-4 pt-5 pb-4 border-x border-t border-slate-200/80 space-y-3">
+            <div class="flex items-center justify-between border-b border-dashed border-slate-300 pb-2">
+              <span class="font-mono-tech text-[11px] font-bold text-[#1E2022]">GROCERY TICKET</span>
+              <span class="font-mono-tech text-[10px] text-slate-500">${state.shop.length} ITEMS</span>
+            </div>
+
+            <!-- 手动添加采购项输入框 -->
+            <div class="space-y-2">
+              <div class="flex gap-1.5">
+                <input
+                  id="shop-manual-input"
+                  type="text"
+                  placeholder="${zh ? '手动输入要买的菜或日用品...' : 'Type item to buy...'}"
+                  onkeydown="if(event.key==='Enter')handleQuickShopInput('shop-manual-input')"
+                  class="flex-1 px-2.5 py-2 rounded-lg bg-white border border-slate-300 text-xs text-[#1E2022] outline-none focus:border-[#1E2022]"
+                />
+                <button onclick="handleQuickShopInput('shop-manual-input')" class="px-3 py-2 rounded-lg bg-[#1E2022] text-white font-mono-tech text-[11px] font-bold press cursor-pointer">
+                  + ${zh ? '加购' : 'ADD'}
+                </button>
+              </div>
+              <div class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                <span class="font-mono-tech text-[9px] text-slate-400 shrink-0">${zh ? '常买:' : 'QUICK:'}</span>
+                ${staples.map(st => `
+                  <button onclick="addShopItem('${st}','${zh ? '常买快捷' : 'Staple'}')" class="px-2 py-0.5 rounded bg-slate-100 border border-slate-200 text-[10px] text-slate-700 whitespace-nowrap cursor-pointer press">+ ${st}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- 采购明细列表 -->
+            <div class="divide-y divide-dashed divide-slate-200">
+              ${state.shop.length ? state.shop.map(s => `
+                <div class="py-2.5 flex items-center gap-2.5">
+                  <button onclick="toggleShop('${s.id}')" class="w-5 h-5 rounded border flex items-center justify-center font-mono-tech text-[11px] font-bold cursor-pointer shrink-0 ${s.done ? 'bg-[#1E2022] border-[#1E2022] text-white' : 'border-slate-400 bg-white'}">${s.done ? '✓' : ''}</button>
+                  <span class="text-lg shrink-0">${s.emoji}</span>
+                  <div onclick="toggleShop('${s.id}')" class="flex-1 min-w-0 cursor-pointer">
+                    <div class="text-xs font-bold ${s.done ? 'line-through text-slate-400' : 'text-[#1E2022]'}">${s.name[state.lang]}</div>
+                    <div class="font-mono-tech text-[10px] text-slate-400">${s.note[state.lang]}</div>
+                  </div>
+                  <button onclick="removeShopItem('${s.id}')" class="text-slate-300 hover:text-[#D94832] text-xs px-1 cursor-pointer">✕</button>
+                </div>
+              `).join('') : `<div class="py-8 text-center font-mono-tech text-xs text-slate-400">${zh ? '采购清单已清空 ✓' : 'All bought ✓'}</div>`}
+            </div>
+
+            <button onclick="restockShop()" ${checked === 0 ? 'disabled' : ''} class="w-full py-3 rounded-lg font-mono-tech text-xs font-bold press cursor-pointer ${checked > 0 ? 'bg-[#1F6F54] text-white' : 'bg-slate-200 text-slate-400'}">
+              ${zh ? `把已勾选的 ${checked} 样一键入库冰箱/常温柜` : `RESTOCK ${checked} ITEMS TO FRIDGE`}
+            </button>
+          </div>
+          <div class="serrated-bottom"></div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. FULLSCREEN COOKING MODE: 01 MASTER OVERVIEW ↔ 02 STEP-BY-STEP
+    // =========================================================================
+    function openFocusCook(recipeId, mode = 'overview') {
+      closeSheet();
+      const target = state.recipes.find(r => r.id === recipeId) || state.recipes[0];
+      if (state.activeCookRecipeId !== target.id) {
+        state.activeCookRecipeId = target.id;
+        state.prepChecked = {};
+        state.focusStepIdx = 0;
+        if (state.timerOn) { clearInterval(state.timerRef); state.timerOn = false; }
+        state.timerSec = (target.timerMin || 15) * 60;
+      }
+      state.cookView = mode;
+      document.getElementById('focus-cook-overlay').classList.remove('hidden');
+      renderFocusCook();
+    }
+
+    function closeFocusCook() {
+      document.getElementById('focus-cook-overlay').classList.add('hidden');
+    }
+
+    function togglePrepCheck(idx) {
+      state.prepChecked[idx] = !state.prepChecked[idx];
+      renderFocusCook();
+    }
+
+    function toggleTimer() {
+      if (state.timerOn) {
+        clearInterval(state.timerRef);
+        state.timerOn = false;
+      } else {
+        state.timerOn = true;
+        state.timerRef = setInterval(() => {
+          if (state.timerSec > 0) state.timerSec--;
+          const str = `${String(Math.floor(state.timerSec / 60)).padStart(2, '0')}:${String(state.timerSec % 60).padStart(2, '0')}`;
+          ['focus-timer', 'mini-header-timer'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = str;
+          });
+        }, 1000);
+      }
+      renderFocusCook();
+    }
+
+    function renderFocusCook() {
+      const zh = state.lang === 'zh';
+      const r = state.recipes.find(x => x.id === state.activeCookRecipeId) || state.recipes[0];
+      const steps = r.steps;
+      const prepList = r.prepList || [];
+      const prepDone = prepList.filter((_, i) => state.prepChecked[i]).length;
+      const tStr = `${String(Math.floor(state.timerSec / 60)).padStart(2, '0')}:${String(state.timerSec % 60).padStart(2, '0')}`;
+      const s = steps[Math.min(state.focusStepIdx, steps.length - 1)];
+
+      document.getElementById('focus-cook-overlay').innerHTML = `
+        <!-- 顶部切换与持久计时条 -->
+        <div class="px-5 pt-4 pb-3 border-b border-dashed border-slate-300 bg-[#FDFBF7] shrink-0 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <button onclick="closeFocusCook()" class="w-8 h-8 rounded-lg bg-slate-200/80 text-[#1E2022] font-bold text-xs press cursor-pointer">✕</button>
+            <div class="flex-1 min-w-0 text-center">
+              <div class="text-xs font-bold text-[#1E2022] truncate">${r.emoji} ${r.title[state.lang]}</div>
+            </div>
+            ${state.timerOn ? `<span id="mini-header-timer" class="px-2 py-1 rounded bg-[#171A1C] text-[#D9F99D] font-mono-tech text-[11px] font-bold">${tStr}</span>` : `<span class="w-8"></span>`}
+          </div>
+
+          <div class="grid grid-cols-2 p-1 rounded-lg bg-slate-200/80">
+            <button onclick="state.cookView='overview';renderFocusCook();" class="py-1.5 rounded-md font-mono-tech text-[11px] font-bold cursor-pointer ${state.cookView === 'overview' ? 'bg-[#1E2022] text-white' : 'text-slate-600'}">
+              01 ${zh ? '全局总览' : 'OVERVIEW'}
+            </button>
+            <button onclick="state.cookView='step';renderFocusCook();" class="py-1.5 rounded-md font-mono-tech text-[11px] font-bold cursor-pointer ${state.cookView === 'step' ? 'bg-[#1E2022] text-white' : 'text-slate-600'}">
+              02 ${zh ? `分步跟做 (${state.focusStepIdx + 1}/${steps.length})` : `STEP ${state.focusStepIdx + 1}/${steps.length}`}
+            </button>
+          </div>
+        </div>
+
+        ${state.cookView === 'overview' ? `
+          <!-- 01 全局总览：开火前备料检查 + 全流程步骤地图 + 防翻车红章 -->
+          <div class="flex-1 overflow-y-auto no-scrollbar px-5 py-4 space-y-4">
+            <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-mono-tech text-[10px] font-bold uppercase text-slate-500">${zh ? '开火前前置检查 · MISE EN PLACE' : 'PRE-COOK CHECKLIST'}</span>
+                <span class="font-mono-tech text-[10px] font-bold ${prepDone === prepList.length ? 'text-[#1F6F54]' : 'text-[#D94832]'}">${zh ? `已就绪 ${prepDone}/${prepList.length}` : `${prepDone}/${prepList.length} READY`}</span>
+              </div>
+              <div class="space-y-2">
+                ${prepList.map((p, i) => `
+                  <button onclick="togglePrepCheck(${i})" class="w-full text-left flex items-start gap-2.5 text-xs cursor-pointer">
+                    <span class="w-4 h-4 mt-0.5 rounded border flex items-center justify-center font-mono-tech text-[10px] shrink-0 ${state.prepChecked[i] ? 'bg-[#1F6F54] border-[#1F6F54] text-white' : 'border-slate-400'}">${state.prepChecked[i] ? '✓' : ''}</span>
+                    <span class="${state.prepChecked[i] ? 'line-through text-slate-400' : 'text-[#1E2022]'}">${p[state.lang].replace('{T}', fmtT(200))}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- 全流程步骤总览（点击直达任意一步） -->
+            <div class="p-3.5 rounded-xl bg-white border border-slate-200 space-y-2.5">
+              <div class="font-mono-tech text-[10px] font-bold uppercase text-slate-500">${zh ? '全流程总览（点击直达该步骤）' : 'FULL WORKFLOW TIMELINE'}</div>
+              <div class="space-y-2">
+                ${steps.map((st, idx) => `
+                  <button onclick="state.focusStepIdx=${idx};state.cookView='step';renderFocusCook();" class="w-full text-left p-2.5 rounded-lg bg-[#FDFBF7] border border-slate-200 hover:border-[#1E2022] flex items-start gap-2.5 cursor-pointer press">
+                    <span class="font-mono-tech text-[11px] font-bold text-[#D94832] shrink-0">0${idx + 1}</span>
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-[#1E2022]">${st.title[state.lang]}</span>
+                        <span class="font-mono-tech text-[9px] text-slate-400 shrink-0">${st.badge[state.lang]}</span>
+                      </div>
+                      <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-2">${st.desc[state.lang].replace('{T}', fmtT(200))}</p>
+                    </div>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            ${r.antiFail ? `<div class="p-3 rounded-xl stamp-red text-xs font-semibold leading-relaxed">🛑 ${r.antiFail[state.lang]}</div>` : ''}
+          </div>
+
+          <div class="p-4 border-t border-dashed border-slate-300 bg-[#FDFBF7] shrink-0">
+            <button onclick="state.cookView='step';renderFocusCook();" class="w-full py-3.5 rounded-xl bg-[#1E2022] text-white font-mono-tech text-xs font-bold press cursor-pointer">
+              🔥 ${zh ? '备料确认完毕 · 进入分步跟做 →' : 'ALL SET · START STEP-BY-STEP →'}
+            </button>
+          </div>
+        ` : `
+          <!-- 02 分步跟做模式 -->
+          <div class="flex-1 overflow-y-auto no-scrollbar px-5 py-5 flex flex-col justify-between">
+            <div class="space-y-4">
+              <div class="grid gap-1.5" style="grid-template-columns: repeat(${steps.length}, minmax(0, 1fr));">
+                ${steps.map((_, i) => `<div class="h-1.5 rounded-full ${i <= state.focusStepIdx ? 'bg-[#D94832]' : 'bg-slate-200'}"></div>`).join('')}
+              </div>
+
+              <div class="space-y-2 pt-2">
+                <span class="inline-block px-2 py-0.5 rounded stamp-red font-mono-tech text-[10px] font-bold">STEP 0${state.focusStepIdx + 1} · ${s.badge[state.lang]}</span>
+                <h2 class="text-xl font-extrabold text-[#1E2022] leading-snug">${s.title[state.lang]}</h2>
+                <p class="text-sm text-slate-600 leading-relaxed">${s.desc[state.lang].replace('{T}', fmtT(200))}</p>
+              </div>
+
+              ${s.hasTimer ? `
+                <div class="lcd-panel rounded-xl p-4 flex items-center justify-between text-white">
+                  <div>
+                    <div class="font-mono-tech text-[9px] text-slate-400 uppercase">COOKING TIMER</div>
+                    <div id="focus-timer" class="font-mono-tech text-2xl font-bold text-[#D9F99D] mt-0.5">${tStr}</div>
+                  </div>
+                  <button onclick="toggleTimer()" class="px-4 py-2 rounded-lg font-mono-tech text-xs font-bold press cursor-pointer ${state.timerOn ? 'bg-amber-500 text-slate-950' : 'bg-[#D94832] text-white'}">
+                    ${state.timerOn ? (zh ? '⏸ 暂停' : 'PAUSE') : (zh ? '▶ 开始计时' : 'START')}
+                  </button>
+                </div>
+              ` : ''}
+
+              ${s.tip ? `<div class="p-3.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700 leading-relaxed">${s.tip[state.lang]}</div>` : ''}
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 pt-6">
+              <button onclick="if(state.focusStepIdx>0){state.focusStepIdx--;renderFocusCook();}else{state.cookView='overview';renderFocusCook();}" class="py-3 rounded-xl bg-slate-200/80 text-[#1E2022] font-mono-tech text-xs font-bold press cursor-pointer">
+                ${state.focusStepIdx === 0 ? (zh ? '← 总览' : '← MAP') : (zh ? '上一步' : 'PREV')}
+              </button>
+              ${state.focusStepIdx === steps.length - 1 ? `
+                <button onclick="finishCooking()" class="col-span-2 py-3 rounded-xl bg-[#1F6F54] text-white font-mono-tech text-xs font-bold press cursor-pointer">
+                  📸 ${zh ? '出锅打卡 · 扣库存开吃' : 'FINISH & LOG MEAL'}
+                </button>
+              ` : `
+                <button onclick="state.focusStepIdx++;renderFocusCook();" class="col-span-2 py-3 rounded-xl bg-[#1E2022] text-white font-mono-tech text-xs font-bold press cursor-pointer">
+                  ${zh ? '下一步 →' : 'NEXT STEP →'}
+                </button>
+              `}
+            </div>
+          </div>
+        `}
+      `;
+    }
+
+    function finishCooking() {
+      const r = state.recipes.find(x => x.id === state.activeCookRecipeId);
+      if (r) {
+        r.ingredients.forEach(ing => {
+          const f = state.fridge.find(x => x.id === ing.id);
+          if (f && f.level > 0) f.level = Math.max(0, f.level - 2);
+        });
+        state.polaroids.unshift({
+          day: state.lang === 'zh' ? '刚刚' : 'NOW',
+          title: r.title,
+          note: state.lang === 'zh' ? '刚刚出锅热乎乎！' : 'Fresh off the stove!',
+          emoji: r.emoji,
+          rot: 'rotate-1'
+        });
+      }
+      if (state.timerOn) { clearInterval(state.timerRef); state.timerOn = false; }
+      closeFocusCook();
+      state.tab = 'today';
+      render();
+      showToast(state.lang === 'zh' ? '已扣减库存并归档到本周热乎饭 🎉' : 'Stock updated & meal logged 🎉');
+    }
+
+    // =========================================================================
+    // 11. BOTTOM SHEETS (RECIPE DETAIL WITH FULL STEPS, DINERS, ITEM, SETTINGS)
+    // =========================================================================
+    function openSheet(type, id) {
+      const zh = state.lang === 'zh';
+      const el = document.getElementById('sheet-content');
+      const handle = `<div class="w-10 h-1 rounded-full bg-slate-300 mx-auto mb-3.5"></div>`;
+
+      if (type === 'recipe') {
+        const r = state.recipes.find(x => x.id === id);
+        if (!r) return;
+        const info = getRecipeMatchInfo(r);
+        el.innerHTML = handle + `
+          <div class="space-y-4">
+            <!-- 菜品头 -->
+            <div class="flex items-start gap-3">
+              <div class="w-14 h-14 rounded-2xl bg-[#EEF1F4] border border-slate-200 flex items-center justify-center text-3xl shrink-0">${r.emoji}</div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded font-mono-tech text-[9px] font-bold ${info.ready ? 'stamp-green' : 'stamp-red'}">${zh ? `冰箱命中 ${info.pct}%` : `MATCH ${info.pct}%`}</span>
+                  <span class="font-mono-tech text-[10px] text-slate-400">⏱ ${r.time} · ${r.source}</span>
+                </div>
+                <h3 class="text-base font-extrabold text-[#1E2022] leading-snug mt-1">${r.title[state.lang]}</h3>
+              </div>
+            </div>
+
+            <!-- 所需食材 + 实时库存状态 -->
+            <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1.5">
+              <div class="font-mono-tech text-[10px] font-bold uppercase text-slate-500 mb-1">${zh ? '所需食材（已联动冰箱库存）' : 'INGREDIENTS & STOCK'}</div>
+              ${r.ingredients.map(ing => {
+                const ok = hasIngredientInFridge(ing.id);
+                return `
+                  <div class="flex items-center justify-between font-mono-tech text-[11px]">
+                    <span class="${ok ? 'text-[#1E2022]' : 'text-[#D94832] font-bold'}">${ing.name[state.lang]}</span>
+                    <span class="flex-1 border-b border-dotted border-slate-200 mx-2"></span>
+                    <span class="${ok ? 'text-[#1F6F54]' : 'text-[#D94832] font-bold'}">${ing.qty[state.unit]} ${ok ? '✓有' : '×缺'}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- 家人改良版提示 -->
+            <div class="p-3 rounded-xl bg-emerald-50/80 border border-emerald-200/80 text-xs text-emerald-950 leading-relaxed">
+              <div class="font-bold mb-0.5">💚 ${zh ? '家人健康改良说明' : 'Family Adaptation'}</div>
+              <div>${r.adapted[state.lang]}</div>
+              <div class="text-[10px] text-emerald-800/70 mt-1">${r.orig[state.lang]}</div>
+            </div>
+
+            <!-- 完整具体做菜步骤 -->
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-mono-tech text-[10px] font-bold uppercase text-slate-500">${zh ? `具体做菜步骤（共 ${r.steps.length} 步）` : `STEP-BY-STEP (${r.steps.length})`}</span>
+              </div>
+              ${r.steps.map((st, idx) => `
+                <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-extrabold text-[#1E2022]">
+                      <span class="font-mono-tech text-[#D94832] mr-1">0${idx + 1}.</span>${st.title[state.lang]}
+                    </span>
+                    <span class="font-mono-tech text-[9px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">${st.badge[state.lang]}</span>
+                  </div>
+                  <p class="text-xs text-slate-600 leading-relaxed">${st.desc[state.lang].replace('{T}', fmtT(200))}</p>
+                  ${st.tip ? `<div class="text-[11px] text-amber-800 bg-amber-50/80 px-2 py-1 rounded mt-1">${st.tip[state.lang]}</div>` : ''}
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- 底部动作：补缺料 / 直接出单跟做 -->
+            <div class="grid ${info.missingList.length ? 'grid-cols-5' : 'grid-cols-1'} gap-2 pt-1">
+              ${info.missingList.length ? `
+                <button onclick="addMissingToShop('${r.id}')" class="col-span-2 py-3 rounded-xl bg-white border border-slate-300 text-[#1E2022] font-mono-tech text-[11px] font-bold press cursor-pointer">
+                  + ${zh ? '缺料入买单' : 'ADD MISSING'}
+                </button>
+              ` : ''}
+              <button onclick="openFocusCook('${r.id}', 'overview')" class="${info.missingList.length ? 'col-span-3' : ''} py-3 rounded-xl bg-[#1E2022] text-[#FDFBF7] font-mono-tech text-xs font-bold press cursor-pointer">
+                🍳 ${zh ? '出单 · 总览并开始做' : 'START COOKING →'}
+              </button>
+            </div>
+          </div>
+        `;
+      } else if (type === 'diners') {
+        const avatarChoices = ['🧔🏻', '👩🏻', '👴🏻', '👵🏻', '👦🏻', '👧🏻', '🧑🏻', '🧑🏻‍🍳'];
+        el.innerHTML = handle + `
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-extrabold text-[#1E2022]">${zh ? '家庭成员 · 偏好与最爱档案' : 'Family Diners & Profiles'}</h3>
+            <button onclick="toggleAddDinerForm()" class="px-2.5 py-1 rounded-md font-mono-tech text-[10px] font-bold press cursor-pointer ${state.addingDiner ? 'bg-slate-200 text-slate-700' : 'bg-[#1E2022] text-white'}">
+              ${state.addingDiner ? (zh ? '取消新增' : 'CANCEL') : (zh ? '+ 新增成员' : '+ ADD MEMBER')}
+            </button>
+          </div>
+
+          ${state.addingDiner ? `
+            <div class="mb-3 p-3 rounded-xl bg-white border-2 border-[#1E2022] space-y-2.5">
+              <div class="font-mono-tech text-[10px] font-bold text-slate-500 uppercase">${zh ? '新增家庭成员' : 'NEW FAMILY MEMBER'}</div>
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                ${avatarChoices.map(em => `
+                  <button onclick="selectNewDinerEmoji('${em}')" class="w-8 h-8 rounded-full flex items-center justify-center text-base shrink-0 cursor-pointer border ${state.newDinerEmoji === em ? 'border-[#D94832] bg-rose-50 scale-105' : 'border-slate-200 bg-[#EEF1F4]'}">${em}</button>
+                `).join('')}
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <input id="new-diner-name" type="text" placeholder="${zh ? '称呼（如：宝宝/妈妈）' : 'Name (e.g. Mom)'}" class="px-2.5 py-1.5 rounded-lg bg-[#EEF1F4] text-xs text-[#1E2022] outline-none focus:ring-1 focus:ring-[#1E2022]" />
+                <input id="new-diner-role" type="text" placeholder="${zh ? '忌口/目标（如：少盐）' : 'Diet / Goal'}" class="px-2.5 py-1.5 rounded-lg bg-[#EEF1F4] text-xs text-[#1E2022] outline-none focus:ring-1 focus:ring-[#1E2022]" />
+              </div>
+              <div class="flex justify-end gap-1.5">
+                <button onclick="toggleAddDinerForm()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 font-mono-tech text-[10px] font-bold cursor-pointer">${zh ? '取消' : 'CANCEL'}</button>
+                <button onclick="saveNewDiner()" class="px-3 py-1.5 rounded-lg bg-[#1F6F54] text-white font-mono-tech text-[10px] font-bold press cursor-pointer">${zh ? '确认添加' : 'SAVE'}</button>
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="space-y-3">
+            ${state.diners.map(d => {
+              const isEditing = state.editingDinerId === d.id;
+              return `
+                <div class="p-3 rounded-xl border bg-white ${d.active ? 'border-[#1E2022]' : 'border-slate-200 opacity-70'} space-y-2.5">
+                  ${isEditing ? `
+                    <div class="space-y-2.5">
+                      <div class="flex items-center justify-between">
+                        <span class="font-mono-tech text-[10px] font-bold text-[#D94832] uppercase">${zh ? '编辑成员信息' : 'EDIT PROFILE'}</span>
+                        <button onclick="cancelEditDiner()" class="text-[10px] text-slate-400 hover:text-[#1E2022] cursor-pointer">${zh ? '取消' : 'Cancel'}</button>
+                      </div>
+                      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                        ${avatarChoices.map(em => `
+                          <button onclick="selectEditDinerEmoji('${em}')" class="w-8 h-8 rounded-full flex items-center justify-center text-base shrink-0 cursor-pointer border ${(state.editDinerEmoji || d.emoji) === em ? 'border-[#D94832] bg-rose-50' : 'border-slate-200 bg-[#EEF1F4]'}">${em}</button>
+                        `).join('')}
+                      </div>
+                      <div class="grid grid-cols-2 gap-2">
+                        <input id="edit-diner-name-${d.id}" type="text" value="${d.name[state.lang]}" placeholder="${zh ? '成员称呼' : 'Name'}" class="px-2.5 py-1.5 rounded-lg bg-[#EEF1F4] text-xs text-[#1E2022] outline-none focus:ring-1 focus:ring-[#1E2022]" />
+                        <input id="edit-diner-role-${d.id}" type="text" value="${d.role[state.lang]}" placeholder="${zh ? '饮食偏好/忌口' : 'Diet / Role'}" class="px-2.5 py-1.5 rounded-lg bg-[#EEF1F4] text-xs text-[#1E2022] outline-none focus:ring-1 focus:ring-[#1E2022]" />
+                      </div>
+                      <div class="flex justify-end gap-1.5">
+                        <button onclick="saveEditDiner('${d.id}')" class="px-3 py-1.5 rounded-lg bg-[#1E2022] text-white font-mono-tech text-[10px] font-bold press cursor-pointer">${zh ? '保存修改' : 'SAVE'}</button>
+                      </div>
+                    </div>
+                  ` : `
+                    <div class="flex items-center justify-between gap-2">
+                      <div onclick="toggleDiner('${d.id}')" class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer">
+                        <span class="w-9 h-9 rounded-full ${d.bg} flex items-center justify-center text-lg shrink-0">${d.emoji}</span>
+                        <div class="min-w-0">
+                          <div class="text-xs font-bold text-[#1E2022] truncate">${d.name[state.lang]}</div>
+                          <div class="text-[10px] text-slate-500 truncate">${d.role[state.lang]}</div>
+                        </div>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button onclick="startEditDiner('${d.id}')" title="${zh ? '编辑信息' : 'Edit'}" class="w-6 h-6 rounded-md bg-slate-100 text-slate-600 hover:bg-slate-200 flex items-center justify-center text-[11px] cursor-pointer">✎</button>
+                        <button onclick="deleteDiner('${d.id}')" title="${zh ? '移除成员' : 'Remove'}" class="w-6 h-6 rounded-md bg-slate-100 text-slate-400 hover:bg-rose-50 hover:text-[#D94832] flex items-center justify-center text-[11px] cursor-pointer">✕</button>
+                        <button onclick="toggleDiner('${d.id}')" title="${zh ? '今晚是否在家吃' : 'Eating tonight'}" class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold cursor-pointer ${d.active ? 'bg-[#1E2022] text-white' : 'bg-slate-100 text-slate-400'}">${d.active ? '✓' : '+'}</button>
+                      </div>
+                    </div>
+                  `}
+
+                  <div class="pt-2 border-t border-dashed border-slate-200 space-y-1.5">
+                    <div class="flex flex-wrap gap-1">
+                      ${d.favorites.length ? d.favorites.map((fav, fi) => `
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-50 text-[#D94832] text-[10px] font-semibold">
+                          ♥ ${fav}
+                          <button onclick="removeDinerFav('${d.id}', ${fi})" class="opacity-60 hover:opacity-100 cursor-pointer">×</button>
+                        </span>
+                      `).join('') : `<span class="text-[10px] text-slate-400">${zh ? '暂未添加最爱菜品' : 'No favorites yet'}</span>`}
+                    </div>
+                    <div class="flex gap-1">
+                      <input id="fav-inp-${d.id}" type="text" placeholder="${zh ? '添加TA最爱的菜/食材...' : 'Add favorite dish...'}" onkeydown="if(event.key==='Enter')addDinerFav('${d.id}')" class="flex-1 px-2 py-1 rounded bg-[#EEF1F4] text-[11px] outline-none" />
+                      <button onclick="addDinerFav('${d.id}')" class="px-2 py-1 rounded bg-[#1E2022] text-white font-mono-tech text-[10px] font-bold cursor-pointer">+</button>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>`;
+      } else if (type === 'item') {
+        const item = state.fridge.find(x => x.id === id);
+        if (!item) return;
+        el.innerHTML = handle + `
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-12 h-12 rounded-xl bg-[#EEF1F4] flex items-center justify-center text-2xl">${item.icon}</div>
+            <div>
+              <h3 class="text-base font-extrabold text-[#1E2022]">${item.name[state.lang]}</h3>
+              <p class="font-mono-tech text-[11px] text-slate-500">${item.qty[state.unit]} · ${zh ? `余 ${item.days} 天` : `${item.days}d left`}</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5 mb-4">
+            ${[[4, '满满'], [3, '多半'], [2, '一半'], [1, '一点'], [0, '吃光']].map(([lv, txt]) => `
+              <button onclick="setItemLevel('${item.id}', ${lv})" class="py-2 rounded-lg text-xs font-bold press cursor-pointer ${item.level === lv ? 'bg-[#1E2022] text-white' : 'bg-slate-100 text-slate-600'}">${txt}</button>
+            `).join('')}
+          </div>
+          ${item.zone === 'fridge' || item.zone === 'freezer' ? `
+            <button onclick="flipZone('${item.id}')" class="w-full py-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 font-mono-tech text-xs font-bold press cursor-pointer">
+              ${item.zone === 'fridge' ? '🧊 移入冷冻室（延至90天）' : '💧 移回冷藏解冻（2天）'}
+            </button>
+          ` : ''}`;
+      } else if (type === 'quickAdd') {
+        el.innerHTML = handle + `
+          <h3 class="text-sm font-extrabold text-[#1E2022] mb-3">${zh ? '快捷记一笔 / 手动加购' : 'Quick Log & Add'}</h3>
+          <div class="flex gap-1.5 mb-3">
+            <input id="sheet-shop-input" type="text" placeholder="${zh ? '输入要买的食材，回车直接进买菜单...' : 'Add grocery item...'}" onkeydown="if(event.key==='Enter'){handleQuickShopInput('sheet-shop-input');closeSheet();}" class="flex-1 px-3 py-2 rounded-xl bg-white border border-slate-300 text-xs outline-none" />
+            <button onclick="handleQuickShopInput('sheet-shop-input');closeSheet();" class="px-3.5 py-2 rounded-xl bg-[#1E2022] text-white font-mono-tech text-xs font-bold cursor-pointer">${zh ? '加购' : 'ADD'}</button>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="closeSheet();showToast('${zh ? '已打开小票识别相机' : 'Receipt Scanner Ready'}')" class="p-3 rounded-xl bg-[#EEF1F4] text-center space-y-1 press cursor-pointer"><div class="text-xl">📸</div><div class="text-[11px] font-bold">${zh ? '拍买菜小票' : 'Scan Receipt'}</div></button>
+            <button onclick="closeSheet();showToast('${zh ? '已粘贴视频菜谱链接' : 'Video Link Parsed'}')" class="p-3 rounded-xl bg-[#EEF1F4] text-center space-y-1 press cursor-pointer"><div class="text-xl">🔗</div><div class="text-[11px] font-bold">${zh ? '扒视频菜谱' : 'Import Link'}</div></button>
+            <button onclick="closeSheet();showToast('${zh ? '语音记冰箱已开启' : 'Voice Log Ready'}')" class="p-3 rounded-xl bg-[#EEF1F4] text-center space-y-1 press cursor-pointer"><div class="text-xl">🎙️</div><div class="text-[11px] font-bold">${zh ? '语音记冰箱' : 'Voice Note'}</div></button>
+          </div>`;
+      } else if (type === 'settings') {
+        el.innerHTML = handle + `
+          <h3 class="text-sm font-extrabold text-[#1E2022] mb-3">${zh ? '偏好设置' : 'Preferences'}</h3>
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-white border border-slate-200">
+              <span class="text-xs font-semibold text-[#1E2022]">${zh ? '界面语言' : 'Language'}</span>
+              <button onclick="toggleLang()" class="px-3 py-1 rounded-md bg-[#1E2022] text-white font-mono-tech text-[11px] font-bold press cursor-pointer">${zh ? '中文 → EN' : 'EN → 中文'}</button>
+            </div>
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-white border border-slate-200">
+              <span class="text-xs font-semibold text-[#1E2022]">${zh ? '计量单位' : 'Units'}</span>
+              <button onclick="toggleUnit()" class="px-3 py-1 rounded-md bg-[#1E2022] text-white font-mono-tech text-[11px] font-bold press cursor-pointer">${state.unit === 'metric' ? 'g · °C' : 'oz · °F'}</button>
+            </div>
+            <div class="p-2.5 rounded-xl bg-white border border-slate-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-[#1E2022]">${zh ? '节日氛围模式' : 'Holiday Mode'}</span>
+                <div class="flex gap-1">
+                  <button onclick="toggleNearFestival(false)" class="px-2.5 py-1 rounded-md font-mono-tech text-[10px] font-bold cursor-pointer ${!state.nearFestival ? 'bg-[#1E2022] text-white' : 'bg-slate-100 text-slate-600'}">${zh ? '日常平日' : 'Normal'}</button>
+                  <button onclick="toggleNearFestival(true)" class="px-2.5 py-1 rounded-md font-mono-tech text-[10px] font-bold cursor-pointer ${state.nearFestival ? 'bg-[#D94832] text-white' : 'bg-slate-100 text-slate-600'}">${zh ? '临近节日' : 'Holiday'}</button>
+                </div>
+              </div>
+              ${state.nearFestival ? `
+                <div class="flex items-center justify-between pt-2 border-t border-dashed border-slate-200">
+                  <span class="text-[11px] text-slate-500">${zh ? '节日地区' : 'Region'}</span>
+                  <div class="flex gap-1">
+                    ${[['all', zh ? '全球' : 'All'], ['cn', zh ? '中国' : 'CN'], ['west', zh ? '欧美' : 'West']].map(([k, txt]) => `
+                      <button onclick="setRegion('${k}')" class="px-2 py-0.5 rounded font-mono-tech text-[10px] font-bold cursor-pointer ${state.region === k ? 'bg-[#1E2022] text-white' : 'bg-slate-100 text-slate-600'}">${txt}</button>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </div>`;
+      }
+
+      document.getElementById('sheet-backdrop').classList.remove('hidden');
+    }
+
+    function closeSheet() {
+      state.editingDinerId = null;
+      state.addingDiner = false;
+      document.getElementById('sheet-backdrop').classList.add('hidden');
+    }
+    function toggleDiner(id) {
+      const d = state.diners.find(x => x.id === id);
+      if (d && (state.diners.filter(x => x.active).length > 1 || !d.active)) {
+        d.active = !d.active;
+        render();
+        openSheet('diners');
+      }
+    }
+    function toggleAddDinerForm() {
+      state.addingDiner = !state.addingDiner;
+      state.editingDinerId = null;
+      openSheet('diners');
+      if (state.addingDiner) {
+        const inp = document.getElementById('new-diner-name');
+        if (inp) inp.focus();
+      }
+    }
+    function selectNewDinerEmoji(em) {
+      state.newDinerEmoji = em;
+      openSheet('diners');
+    }
+    function saveNewDiner() {
+      const nameInp = document.getElementById('new-diner-name');
+      const roleInp = document.getElementById('new-diner-role');
+      const nameVal = (nameInp ? nameInp.value : '').trim();
+      if (!nameVal) {
+        showToast(state.lang === 'zh' ? '请先输入成员称呼' : 'Please enter a name');
+        return;
+      }
+      const roleVal = (roleInp ? roleInp.value : '').trim() || (state.lang === 'zh' ? '均衡饮食' : 'Balanced Diet');
+      const bgs = ['bg-amber-100', 'bg-rose-100', 'bg-violet-100', 'bg-teal-100', 'bg-sky-100'];
+      state.diners.push({
+        id: 'd_' + Date.now(),
+        name: { zh: nameVal, en: nameVal },
+        role: { zh: roleVal, en: roleVal },
+        bg: bgs[state.diners.length % bgs.length],
+        emoji: state.newDinerEmoji || '🧑🏻',
+        active: true,
+        favorites: []
+      });
+      state.addingDiner = false;
+      render();
+      openSheet('diners');
+      showToast(state.lang === 'zh' ? `已添加成员「${nameVal}」` : `Added "${nameVal}"`);
+    }
+    function startEditDiner(id) {
+      const d = state.diners.find(x => x.id === id);
+      if (!d) return;
+      state.addingDiner = false;
+      state.editingDinerId = id;
+      state.editDinerEmoji = d.emoji;
+      openSheet('diners');
+    }
+    function cancelEditDiner() {
+      state.editingDinerId = null;
+      openSheet('diners');
+    }
+    function selectEditDinerEmoji(em) {
+      state.editDinerEmoji = em;
+      openSheet('diners');
+    }
+    function saveEditDiner(id) {
+      const d = state.diners.find(x => x.id === id);
+      if (!d) return;
+      const nameInp = document.getElementById('edit-diner-name-' + id);
+      const roleInp = document.getElementById('edit-diner-role-' + id);
+      const nameVal = (nameInp ? nameInp.value : '').trim();
+      const roleVal = (roleInp ? roleInp.value : '').trim();
+      if (!nameVal) {
+        showToast(state.lang === 'zh' ? '成员称呼不能为空' : 'Name cannot be empty');
+        return;
+      }
+      d.name[state.lang] = nameVal;
+      d.role[state.lang] = roleVal || d.role[state.lang];
+      if (state.editDinerEmoji) d.emoji = state.editDinerEmoji;
+      state.editingDinerId = null;
+      render();
+      openSheet('diners');
+      showToast(state.lang === 'zh' ? `已更新「${nameVal}」的信息` : `Updated "${nameVal}"`);
+    }
+    function deleteDiner(id) {
+      if (state.diners.length <= 1) {
+        showToast(state.lang === 'zh' ? '至少保留一位家庭成员' : 'Keep at least 1 member');
+        return;
+      }
+      const target = state.diners.find(x => x.id === id);
+      state.diners = state.diners.filter(x => x.id !== id);
+      if (!state.diners.some(x => x.active) && state.diners.length > 0) {
+        state.diners[0].active = true;
+      }
+      if (state.editingDinerId === id) state.editingDinerId = null;
+      render();
+      openSheet('diners');
+      if (target) showToast(state.lang === 'zh' ? `已移除「${target.name[state.lang]}」` : `Removed "${target.name[state.lang]}"`);
+    }
+    function addDinerFav(id) {
+      const d = state.diners.find(x => x.id === id);
+      const inp = document.getElementById('fav-inp-' + id);
+      if (d && inp && inp.value.trim()) {
+        d.favorites.push(inp.value.trim());
+        render();
+        openSheet('diners');
+      }
+    }
+    function removeDinerFav(id, idx) {
+      const d = state.diners.find(x => x.id === id);
+      if (d) { d.favorites.splice(idx, 1); render(); openSheet('diners'); }
+    }
+    function setItemLevel(id, lv) {
+      const f = state.fridge.find(x => x.id === id);
+      if (f) { f.level = lv; render(); openSheet('item', id); }
+    }
+    function flipZone(id) {
+      const f = state.fridge.find(x => x.id === id);
+      if (f) {
+        f.zone = f.zone === 'fridge' ? 'freezer' : 'fridge';
+        f.days = f.zone === 'freezer' ? 90 : 2;
+        render();
+        openSheet('item', id);
+      }
+    }
+
+    // =========================================================================
+    // 12. MAIN RENDER LOOP
+    // =========================================================================
+    function renderBody() {
+      const el = document.getElementById('app-scroll');
+      if (state.tab === 'today') el.innerHTML = renderToday();
+      else if (state.tab === 'fridge') el.innerHTML = renderFridge();
+      else if (state.tab === 'recipes') el.innerHTML = renderRecipes();
+      else if (state.tab === 'shop') el.innerHTML = renderShop();
+    }
+
+    function render() {
+      applyFestivalChrome();
+      renderHeader();
+      renderBottomNav();
+      renderBody();
+    }
+
+    render();
+  </script>
+</body>
+</html>

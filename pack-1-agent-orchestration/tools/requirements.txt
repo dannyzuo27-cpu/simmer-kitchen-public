@@ -1,0 +1,6 @@
+# Optional local-only scraping pipeline; core DB/cron/JSON-LD use stdlib.
+# Install on the target Python (Python 3.14 recommended by deployment).
+yt-dlp>=2025.1
+faster-whisper>=1.1
+Pillow>=10.1
+lunardate>=0.2.2

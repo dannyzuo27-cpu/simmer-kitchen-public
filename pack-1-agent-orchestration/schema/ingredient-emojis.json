@@ -1,0 +1,594 @@
+[
+  {
+    "emoji": "🧻",
+    "aliases": [
+      "toilet paper",
+      "paper towel",
+      "纸巾",
+      "纸卷",
+      "卫生纸",
+      "tissue",
+      "tissues"
+    ]
+  },
+  {
+    "emoji": "🍏",
+    "aliases": [
+      "granny smith",
+      "green apple",
+      "青苹果",
+      "青蘋果"
+    ]
+  },
+  {
+    "emoji": "🍠",
+    "aliases": [
+      "sweet potatoes",
+      "sweet potato",
+      "红薯",
+      "紅薯",
+      "番薯",
+      "地瓜",
+      "yam",
+      "yams"
+    ]
+  },
+  {
+    "emoji": "🫑",
+    "aliases": [
+      "green pepper",
+      "sweet pepper",
+      "bell pepper",
+      "青椒",
+      "甜椒",
+      "彩椒",
+      "灯笼椒",
+      "capsicum",
+      "红椒",
+      "黃椒",
+      "黄椒",
+      "red pepper",
+      "yellow pepper"
+    ]
+  },
+  {
+    "emoji": "🌶️",
+    "aliases": [
+      "hot pepper",
+      "辣椒",
+      "小米椒",
+      "朝天椒",
+      "chili",
+      "chilli",
+      "chilies",
+      "chillies",
+      "小米辣",
+      "二荆条",
+      "尖椒"
+    ]
+  },
+  {
+    "emoji": "🍅",
+    "aliases": [
+      "番茄",
+      "西红柿",
+      "西紅柿",
+      "tomato",
+      "tomatoes"
+    ]
+  },
+  {
+    "emoji": "🥔",
+    "aliases": [
+      "土豆",
+      "马铃薯",
+      "馬鈴薯",
+      "potato",
+      "potatoes"
+    ]
+  },
+  {
+    "emoji": "🥕",
+    "aliases": [
+      "胡萝卜",
+      "胡蘿蔔",
+      "carrot"
+    ]
+  },
+  {
+    "emoji": "🌽",
+    "aliases": [
+      "玉米",
+      "corn",
+      "maize"
+    ]
+  },
+  {
+    "emoji": "🥒",
+    "aliases": [
+      "黄瓜",
+      "黃瓜",
+      "cucumber",
+      "pickle",
+      "青瓜"
+    ]
+  },
+  {
+    "emoji": "🍆",
+    "aliases": [
+      "茄子",
+      "eggplant",
+      "aubergine"
+    ]
+  },
+  {
+    "emoji": "🥦",
+    "aliases": [
+      "西兰花",
+      "西蘭花",
+      "broccoli"
+    ]
+  },
+  {
+    "emoji": "🧄",
+    "aliases": [
+      "蒜",
+      "garlic"
+    ]
+  },
+  {
+    "emoji": "🧅",
+    "aliases": [
+      "洋葱",
+      "洋蔥",
+      "onion"
+    ]
+  },
+  {
+    "emoji": "🫚",
+    "aliases": [
+      "姜",
+      "薑",
+      "ginger"
+    ]
+  },
+  {
+    "emoji": "🍄",
+    "aliases": [
+      "蘑菇",
+      "香菇",
+      "菌菇",
+      "mushroom",
+      "shiitake"
+    ]
+  },
+  {
+    "emoji": "🎃",
+    "aliases": [
+      "南瓜",
+      "pumpkin",
+      "squash"
+    ]
+  },
+  {
+    "emoji": "🥑",
+    "aliases": [
+      "牛油果",
+      "鳄梨",
+      "avocado"
+    ]
+  },
+  {
+    "emoji": "🥓",
+    "aliases": [
+      "pork belly",
+      "五花肉",
+      "培根",
+      "猪腩",
+      "豬腩",
+      "bacon",
+      "pancetta"
+    ]
+  },
+  {
+    "emoji": "🥩",
+    "aliases": [
+      "牛腩",
+      "牛肉",
+      "猪肉",
+      "豬肉",
+      "排骨",
+      "羊肉",
+      "beef",
+      "brisket",
+      "pork",
+      "rib",
+      "lamb",
+      "mutton",
+      "steak",
+      "meat"
+    ]
+  },
+  {
+    "emoji": "🥚",
+    "aliases": [
+      "蛋",
+      "egg",
+      "鸡蛋",
+      "雞蛋",
+      "鸭蛋",
+      "鴨蛋",
+      "鹌鹑蛋",
+      "quail egg"
+    ]
+  },
+  {
+    "emoji": "🍗",
+    "aliases": [
+      "鸡",
+      "雞",
+      "鸭",
+      "鴨",
+      "chicken",
+      "duck",
+      "poultry"
+    ]
+  },
+  {
+    "emoji": "🦐",
+    "aliases": [
+      "虾",
+      "蝦",
+      "shrimp",
+      "prawn"
+    ]
+  },
+  {
+    "emoji": "🦑",
+    "aliases": [
+      "鱿鱼",
+      "魷魚",
+      "squid",
+      "calamari"
+    ]
+  },
+  {
+    "emoji": "🐟",
+    "aliases": [
+      "鱼",
+      "魚",
+      "三文鱼",
+      "三文魚",
+      "fish",
+      "salmon",
+      "tuna",
+      "cod"
+    ]
+  },
+  {
+    "emoji": "🦀",
+    "aliases": [
+      "蟹",
+      "crab"
+    ]
+  },
+  {
+    "emoji": "🦪",
+    "aliases": [
+      "贝",
+      "貝",
+      "生蚝",
+      "生蠔",
+      "牡蛎",
+      "oyster",
+      "clam",
+      "scallop",
+      "mussel",
+      "shellfish"
+    ]
+  },
+  {
+    "emoji": "🍎",
+    "aliases": [
+      "苹果",
+      "蘋果",
+      "apple"
+    ]
+  },
+  {
+    "emoji": "🍍",
+    "aliases": [
+      "菠萝",
+      "菠蘿",
+      "凤梨",
+      "pineapple"
+    ]
+  },
+  {
+    "emoji": "🍐",
+    "aliases": [
+      "梨",
+      "pear"
+    ]
+  },
+  {
+    "emoji": "🍊",
+    "aliases": [
+      "橙",
+      "橘",
+      "桔",
+      "柚",
+      "orange",
+      "mandarin",
+      "tangerine",
+      "grapefruit",
+      "pomelo",
+      "clementine"
+    ]
+  },
+  {
+    "emoji": "🍋",
+    "aliases": [
+      "柠檬",
+      "檸檬",
+      "lemon"
+    ]
+  },
+  {
+    "emoji": "🍌",
+    "aliases": [
+      "香蕉",
+      "banana"
+    ]
+  },
+  {
+    "emoji": "🍉",
+    "aliases": [
+      "西瓜",
+      "watermelon"
+    ]
+  },
+  {
+    "emoji": "🍇",
+    "aliases": [
+      "葡萄",
+      "grape"
+    ]
+  },
+  {
+    "emoji": "🍓",
+    "aliases": [
+      "草莓",
+      "strawberry",
+      "strawberries"
+    ]
+  },
+  {
+    "emoji": "🫐",
+    "aliases": [
+      "蓝莓",
+      "藍莓",
+      "blueberry",
+      "blueberries"
+    ]
+  },
+  {
+    "emoji": "🍈",
+    "aliases": [
+      "哈密瓜",
+      "香瓜",
+      "cantaloupe",
+      "melon",
+      "honeydew"
+    ]
+  },
+  {
+    "emoji": "🍒",
+    "aliases": [
+      "樱桃",
+      "櫻桃",
+      "车厘子",
+      "cherry",
+      "cherries"
+    ]
+  },
+  {
+    "emoji": "🥝",
+    "aliases": [
+      "猕猴桃",
+      "獼猴桃",
+      "奇异果",
+      "kiwi",
+      "kiwifruit"
+    ]
+  },
+  {
+    "emoji": "🍑",
+    "aliases": [
+      "桃",
+      "peach",
+      "peaches"
+    ]
+  },
+  {
+    "emoji": "🥭",
+    "aliases": [
+      "芒果",
+      "mango",
+      "mangoes"
+    ]
+  },
+  {
+    "emoji": "🥥",
+    "aliases": [
+      "椰子",
+      "coconut"
+    ]
+  },
+  {
+    "emoji": "🧀",
+    "aliases": [
+      "芝士",
+      "奶酪",
+      "黄油",
+      "黃油",
+      "cheese",
+      "butter"
+    ]
+  },
+  {
+    "emoji": "🥛",
+    "aliases": [
+      "奶",
+      "milk",
+      "cream",
+      "yogurt",
+      "yoghurt"
+    ]
+  },
+  {
+    "emoji": "🍝",
+    "aliases": [
+      "意面",
+      "意麵",
+      "意大利面",
+      "義大利麵",
+      "pasta",
+      "spaghetti",
+      "macaroni",
+      "linguine",
+      "fettuccine"
+    ]
+  },
+  {
+    "emoji": "🥟",
+    "aliases": [
+      "steamed bun",
+      "饺子",
+      "餃子",
+      "包子",
+      "dumpling",
+      "bao"
+    ]
+  },
+  {
+    "emoji": "🍞",
+    "aliases": [
+      "面包",
+      "麵包",
+      "bread",
+      "toast",
+      "bun"
+    ]
+  },
+  {
+    "emoji": "🍜",
+    "aliases": [
+      "instant noodles",
+      "面",
+      "麵",
+      "拉面",
+      "泡面",
+      "noodles",
+      "noodle",
+      "ramen"
+    ]
+  },
+  {
+    "emoji": "🍚",
+    "aliases": [
+      "米",
+      "rice",
+      "糯米"
+    ]
+  },
+  {
+    "emoji": "🥜",
+    "aliases": [
+      "坚果",
+      "堅果",
+      "花生",
+      "nut",
+      "peanut",
+      "almond",
+      "walnut",
+      "cashew",
+      "pistachio"
+    ]
+  },
+  {
+    "emoji": "🧂",
+    "aliases": [
+      "soy sauce",
+      "调味",
+      "調味",
+      "盐",
+      "鹽",
+      "酱油",
+      "醬油",
+      "醋",
+      "糖",
+      "胡椒",
+      "seasoning",
+      "condiment",
+      "salt",
+      "vinegar",
+      "sugar",
+      "pepper"
+    ]
+  },
+  {
+    "emoji": "🧊",
+    "aliases": [
+      "豆腐",
+      "tofu"
+    ]
+  },
+  {
+    "emoji": "🫛",
+    "aliases": [
+      "豆",
+      "毛豆",
+      "豌豆",
+      "bean",
+      "pea",
+      "edamame"
+    ]
+  },
+  {
+    "emoji": "🥬",
+    "aliases": [
+      "bok choy",
+      "pak choi",
+      "叶菜",
+      "葉菜",
+      "白菜",
+      "青菜",
+      "生菜",
+      "菠菜",
+      "油菜",
+      "芹菜",
+      "韭菜",
+      "卷心菜",
+      "包菜",
+      "甘蓝",
+      "蔬菜",
+      "lettuce",
+      "spinach",
+      "cabbage",
+      "kale",
+      "celery",
+      "leek",
+      "greens",
+      "vegetable",
+      "冬瓜"
+    ]
+  },
+  {
+    "emoji": "🍰",
+    "aliases": [
+      "蛋糕",
+      "cake"
+    ]
+  }
+]

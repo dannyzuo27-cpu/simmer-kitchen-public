@@ -1,0 +1,285 @@
+{
+  "groups": {
+    "pork": [
+      "猪肉",
+      "五花肉",
+      "猪",
+      "排骨",
+      "培根",
+      "火腿",
+      "猪油",
+      "pork",
+      "bacon",
+      "ham",
+      "lard",
+      "sausage",
+      "香肠",
+      "腊肠"
+    ],
+    "meat": [
+      "牛肉",
+      "牛腩",
+      "鸡肉",
+      "鸡翅",
+      "鸡腿",
+      "鸭",
+      "羊肉",
+      "肉",
+      "beef",
+      "chicken",
+      "duck",
+      "lamb",
+      "turkey",
+      "meat",
+      "gelatin",
+      "明胶",
+      "鹅",
+      "goose",
+      "venison",
+      "rabbit",
+      "兔肉"
+    ],
+    "fish": [
+      "鱼",
+      "海鲜",
+      "fish",
+      "salmon",
+      "tuna",
+      "seafood",
+      "anchovy",
+      "鱼露",
+      "cod",
+      "haddock",
+      "sardine",
+      "trout",
+      "bass",
+      "mackerel",
+      "鳕鱼",
+      "鲈鱼",
+      "鲑鱼",
+      "鲭鱼"
+    ],
+    "shellfish": [
+      "虾",
+      "蟹",
+      "贝",
+      "蚝",
+      "蛤",
+      "蚌",
+      "鱿鱼",
+      "章鱼",
+      "虾酱",
+      "shrimp",
+      "prawn",
+      "crab",
+      "clam",
+      "mussel",
+      "oyster",
+      "lobster",
+      "scallop",
+      "squid",
+      "octopus",
+      "shellfish",
+      "鲍鱼",
+      "螺",
+      "蛏",
+      "abalone"
+    ],
+    "dairy": [
+      "牛奶",
+      "奶油",
+      "奶酪",
+      "乳",
+      "黄油",
+      "酸奶",
+      "milk",
+      "cream",
+      "cheese",
+      "butter",
+      "yogurt",
+      "whey",
+      "buttermilk",
+      "ghee",
+      "casein",
+      "curd",
+      "kefir",
+      "mozzarella",
+      "parmesan",
+      "feta",
+      "酪乳",
+      "酪蛋白",
+      "乳酪"
+    ],
+    "egg": [
+      "鸡蛋",
+      "鸭蛋",
+      "鹌鹑蛋",
+      "蛋清",
+      "蛋黄",
+      "蛋",
+      "egg",
+      "eggs"
+    ],
+    "gluten": [
+      "小麦",
+      "面粉",
+      "面条",
+      "面包",
+      "大麦",
+      "黑麦",
+      "生抽",
+      "老抽",
+      "酱油",
+      "wheat",
+      "flour",
+      "bread",
+      "noodle",
+      "barley",
+      "rye",
+      "soy sauce",
+      "pasta",
+      "spaghetti",
+      "macaroni",
+      "couscous",
+      "semolina",
+      "bulgur",
+      "malt",
+      "udon",
+      "ramen",
+      "seitan",
+      "意面",
+      "意大利面",
+      "乌冬",
+      "麦芽",
+      "面筋"
+    ],
+    "nuts": [
+      "花生",
+      "核桃",
+      "杏仁",
+      "腰果",
+      "榛子",
+      "开心果",
+      "松子",
+      "坚果",
+      "peanut",
+      "walnut",
+      "almond",
+      "cashew",
+      "hazelnut",
+      "pistachio",
+      "pecan",
+      "nuts",
+      "nut",
+      "macadamia",
+      "brazil nut",
+      "夏威夷果",
+      "碧根果"
+    ],
+    "alcohol": [
+      "料酒",
+      "白酒",
+      "啤酒",
+      "葡萄酒",
+      "wine",
+      "beer",
+      "alcohol"
+    ],
+    "honey": [
+      "蜂蜜",
+      "honey"
+    ]
+  },
+  "aliases": {
+    "halal": [
+      "halal",
+      "清真",
+      "忌猪肉"
+    ],
+    "kosher": [
+      "kosher",
+      "犹太洁食"
+    ],
+    "vegan": [
+      "vegan",
+      "纯素"
+    ],
+    "vegetarian": [
+      "vegetarian",
+      "蛋奶素",
+      "素食"
+    ],
+    "gluten_free": [
+      "gluten_free",
+      "无麸质"
+    ],
+    "nut_allergy": [
+      "nut_allergy",
+      "坚果过敏",
+      "花生过敏"
+    ],
+    "seafood_allergy": [
+      "seafood_allergy",
+      "海鲜过敏"
+    ],
+    "shellfish_allergy": [
+      "shellfish_allergy",
+      "虾蟹过敏",
+      "贝类过敏"
+    ],
+    "dairy_allergy": [
+      "dairy_allergy",
+      "乳制品过敏",
+      "牛奶过敏"
+    ],
+    "egg_allergy": [
+      "egg_allergy",
+      "蛋类过敏",
+      "鸡蛋过敏"
+    ]
+  },
+  "forbidden": {
+    "halal": [
+      "pork",
+      "alcohol"
+    ],
+    "kosher": [
+      "pork",
+      "shellfish"
+    ],
+    "vegan": [
+      "pork",
+      "meat",
+      "fish",
+      "shellfish",
+      "dairy",
+      "egg",
+      "honey"
+    ],
+    "vegetarian": [
+      "pork",
+      "meat",
+      "fish",
+      "shellfish"
+    ],
+    "gluten_free": [
+      "gluten"
+    ],
+    "nut_allergy": [
+      "nuts"
+    ],
+    "seafood_allergy": [
+      "fish",
+      "shellfish"
+    ],
+    "shellfish_allergy": [
+      "shellfish"
+    ],
+    "dairy_allergy": [
+      "dairy"
+    ],
+    "egg_allergy": [
+      "egg"
+    ]
+  }
+}

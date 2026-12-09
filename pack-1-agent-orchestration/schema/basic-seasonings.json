@@ -1,0 +1,112 @@
+{
+  "oil": [
+    "食用油",
+    "植物油",
+    "香油",
+    "橄榄油",
+    "芝麻油",
+    "玉米油",
+    "cooking oil",
+    "vegetable oil",
+    "sesame oil",
+    "olive oil"
+  ],
+  "salt": [
+    "盐",
+    "食盐",
+    "salt"
+  ],
+  "sugar": [
+    "糖",
+    "白糖",
+    "冰糖",
+    "红糖",
+    "sugar",
+    "rock sugar",
+    "brown sugar"
+  ],
+  "soy": [
+    "生抽",
+    "老抽",
+    "酱油",
+    "soy sauce",
+    "light soy sauce",
+    "dark soy sauce"
+  ],
+  "wine": [
+    "料酒",
+    "黄酒",
+    "cooking wine",
+    "shaoxing wine"
+  ],
+  "vinegar": [
+    "醋",
+    "陈醋",
+    "米醋",
+    "香醋",
+    "vinegar",
+    "rice vinegar"
+  ],
+  "oyster": [
+    "蚝油",
+    "oyster sauce"
+  ],
+  "starch": [
+    "淀粉",
+    "生粉",
+    "玉米淀粉",
+    "cornstarch",
+    "corn starch"
+  ],
+  "pepper": [
+    "胡椒",
+    "黑胡椒",
+    "白胡椒",
+    "pepper",
+    "black pepper",
+    "white pepper"
+  ],
+  "spices": [
+    "花椒",
+    "八角",
+    "桂皮",
+    "香叶",
+    "五香粉",
+    "鸡精",
+    "味精",
+    "star anise",
+    "sichuan pepper",
+    "cinnamon",
+    "bay leaf",
+    "five spice",
+    "msg"
+  ],
+  "scallion": [
+    "葱",
+    "小葱",
+    "大葱",
+    "香葱",
+    "scallion",
+    "green onion"
+  ],
+  "ginger": [
+    "姜",
+    "生姜",
+    "ginger"
+  ],
+  "garlic": [
+    "蒜",
+    "大蒜",
+    "蒜瓣",
+    "蒜末",
+    "garlic"
+  ],
+  "water": [
+    "清水",
+    "热水",
+    "开水",
+    "水",
+    "water",
+    "hot water"
+  ]
+}

@@ -1,0 +1,172 @@
+"""Real browser regression for v2 controls and agent-to-dashboard synchronization."""
+import json
+import os
+from pathlib import Path
+import socket
+import subprocess
+import tempfile
+import time
+import unittest
+import urllib.request
+
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:
+    sync_playwright = None
+
+ROOT=Path(__file__).resolve().parents[1]
+NODE='/opt/homebrew/opt/node@22/bin/node'
+
+@unittest.skipUnless(sync_playwright, 'Playwright is required for browser verification')
+class DashboardBrowserTests(unittest.TestCase):
+    def test_controls_and_live_cli_sync(self):
+        with tempfile.TemporaryDirectory(prefix='simmer-browser-') as home:
+            with socket.socket() as sock:
+                sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]
+            env={**os.environ,'KITCHEN_AGENT_HOME':home,'PORT':str(port),'KITCHEN_HERMES':'/nonexistent-hermes'}
+            def cli(*args):
+                result=subprocess.run(['python3',*args],cwd=ROOT,env=env,capture_output=True,text=True)
+                self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+                return json.loads(result.stdout)
+            cli('pack-1-agent-orchestration/schema/seed_recipes.py')
+            with open(Path(home)/'server.log','w') as log:
+                server=subprocess.Popen([NODE,'pack-2-liveware-dashboard/server/liveware-server.mjs'],cwd=ROOT,env=env,stdout=log,stderr=log)
+                try:
+                    url=f'http://127.0.0.1:{port}'
+                    for _ in range(100):
+                        try:
+                            urllib.request.urlopen(url+'/api/health',timeout=1);break
+                        except OSError:time.sleep(.05)
+                    with sync_playwright() as browser_api:
+                        browser=browser_api.chromium.launch(headless=True,channel='chrome')
+                        page=browser.new_page(viewport={'width':390,'height':844},device_scale_factor=1,extra_http_headers={'x-clawchat-user-id':'browser-test'})
+                        errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
+                        page.goto(url,wait_until='networkidle')
+                        page.wait_for_function('ready===true')
+                        page.locator('button[onclick="switchTab(\'fridge\')"]').last.click()
+                        for recipe_id in ('r1','r6'):
+                            page.get_by_role('button',name='+ 添加',exact=True).click()
+                            page.locator('#inventory-text').fill('五花肉')
+                            page.locator('#inventory-zone').select_option('freezer')
+                            self.assertEqual(page.locator('#inventory-days').input_value(),'90')
+                            page.locator('#inventory-qty').fill('500g')
+                            page.get_by_role('button',name='入库',exact=True).click()
+                            page.wait_for_function('!pending')
+                        self.assertEqual(page.evaluate('state.fridge.length'),1)
+                        self.assertEqual(page.evaluate('state.fridge[0].qty.metric'),'1000g')
+                        self.assertEqual(page.evaluate('state.fridge[0].zone'),'freezer')
+                        self.assertEqual(page.evaluate('state.fridge[0].icon'),'🥓')
+                        self.assertIn('🥓',page.locator('#app-scroll').inner_text())
+                        page.locator('button[onclick="switchTab(\'today\')"]').last.click()
+                        for recipe_id in ('r1','r6'):
+                            page.get_by_role('button',name='+ 从菜谱本加菜',exact=True).click()
+                            page.locator(f"button[onclick=\"addPlan('{recipe_id}')\"]").click()
+                            page.wait_for_function('!pending')
+                        self.assertEqual(page.evaluate('state.todayPlan.length'),2)
+                        page.get_by_role('button',name='+ 整单缺料一键加购',exact=True).click()
+                        page.wait_for_function('!pending')
+                        self.assertEqual(page.evaluate("state.shop.find(x=>x.canonical_key==='番茄').qty_text"),'4个')
+                        page.locator('button[onclick="switchTab(\'shop\')"]').last.click()
+                        page.locator('#shop-manual-input').fill('鸡蛋 x2')
+                        page.locator('#shop-manual-input').press('Enter');page.wait_for_function('!pending')
+                        self.assertEqual(page.evaluate("state.shop.find(x=>x.canonical_key==='eggs').qty_count"),3)
+                        self.assertEqual(page.evaluate("state.shop.find(x=>x.canonical_key==='eggs').emoji"),'🥚')
+                        page.get_by_text('鸡蛋',exact=True).locator('../..').get_by_role('button',name='增加数量',exact=True).click();page.wait_for_function('!pending')
+                        self.assertEqual(page.evaluate("state.shop.find(x=>x.canonical_key==='eggs').qty_count"),4)
+                        # A real CLI write between bootstrap and the next poll must appear.
+                        cli('pack-1-agent-orchestration/tools/kitchen_db.py','meal','plan',json.dumps({'recipe_id':'r3'}))
+                        page.wait_for_function('state.todayPlan.length===3',timeout=8000)
+                        page.locator('button[onclick="switchTab(\'fridge\')"]').last.click()
+                        page.get_by_role('button',name='+ 添加',exact=True).click()
+                        page.locator('#inventory-text').fill('正在输入')
+                        cli('pack-1-agent-orchestration/tools/kitchen_db.py','fridge','add',json.dumps({'name_json':{'zh':'青椒'}}))
+                        page.wait_for_timeout(3300)
+                        self.assertEqual(page.locator('#inventory-text').input_value(),'正在输入')
+                        self.assertFalse(page.evaluate("state.fridge.some(x=>x.name.zh==='青椒')"))
+                        page.evaluate('closeSheet()');page.wait_for_function("state.fridge.some(x=>x.name.zh==='青椒')",timeout=8000)
+                        # Silent synchronization keeps an active cooking step and timer intact.
+                        page.evaluate("openFocusCook('r1','step');state.focusStepIdx=1;toggleTimer();renderFocusCook()")
+                        cli('pack-1-agent-orchestration/tools/kitchen_db.py','shop','add',json.dumps({'name_json':{'zh':'牛腩'},'qty_count':2}))
+                        page.wait_for_function("state.shop.some(x=>x.name.zh==='牛腩')",timeout=8000)
+                        self.assertEqual(page.evaluate('state.focusStepIdx'),1)
+                        self.assertTrue(page.evaluate('state.timerOn'))
+                        self.assertTrue(page.locator('#focus-cook-overlay').is_visible())
+                        page.evaluate('closeFocusCook()')
+                        # Evidence covers legacy artwork keys and arbitrary ingredients using emojis.
+                        for name in ('牛奶','西兰花','青苹果','胡萝卜','虾仁'):
+                            cli('pack-1-agent-orchestration/tools/kitchen_db.py','fridge','add',json.dumps({'name_json':{'zh':name,'en':name}}))
+                        for name in ('香蕉','青椒','纸巾'):
+                            cli('pack-1-agent-orchestration/tools/kitchen_db.py','shop','add',json.dumps({'name_json':{'zh':name,'en':name}}))
+                        page.evaluate('hydrate()');page.wait_for_function("state.shop.some(x=>x.name.zh==='纸巾')")
+                        self.assertEqual(page.evaluate("state.fridge.find(x=>x.name.zh==='青椒').icon"),'🫑')
+                        artifacts=ROOT/'ops/evidence/simmer-v2';artifacts.mkdir(parents=True,exist_ok=True)
+                        for tab in ('today','fridge','shop'):
+                            page.evaluate(f"switchTab('{tab}')")
+                            if tab in ('fridge','shop'):
+                                self.assertEqual(page.locator('#app-scroll img[src*="/assets/ingredients/"]').count(),0)
+                                self.assertIn('🫑',page.locator('#app-scroll').inner_text())
+                            if tab == 'fridge':
+                                for emoji in ('🥛','🥦','🍏','🥕','🦐'):
+                                    self.assertIn(emoji,page.locator('#app-scroll').inner_text())
+                            if tab == 'today':
+                                dishes=page.locator('#app-scroll img[src^="/assets/dishes/"]')
+                                self.assertGreater(dishes.count(),0)
+                                for image in dishes.all():
+                                    status=page.request.get(url+image.get_attribute('src')).status
+                                    if status==200:
+                                        self.assertTrue(image.evaluate('(img)=>img.complete && img.naturalWidth>0'))
+                                    else:
+                                        self.assertEqual(status,404)
+                                        self.assertTrue(image.evaluate('(img)=>img.hidden && !img.nextElementSibling.hidden && !!img.nextElementSibling.textContent'))
+                            page.screenshot(path=str(artifacts/f'{tab}-mobile.png'))
+                            self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'),390)
+                        page.set_viewport_size({'width':1280,'height':900})
+                        page.evaluate("switchTab('today')")
+                        page.screenshot(path=str(artifacts/'today-desktop.png'))
+                        # Existing preset art and local custom art both load; open detail follows CLI writes.
+                        page.evaluate("openSheet('recipe','r1')")
+                        cli('pack-1-agent-orchestration/tools/kitchen_db.py','recipe','update',json.dumps({'id':'r1','asset_key':'dishes/roast_chicken.png'}))
+                        page.wait_for_function("document.querySelector('#sheet-content img[src=\"/assets/dishes/roast_chicken.png\"]')?.naturalWidth>0",timeout=8000)
+                        result=cli('pack-1-agent-orchestration/tools/kitchen_db.py','recipe','save-image','r1',str(ROOT/'pack-2-liveware-dashboard/public/assets/dishes/roast_chicken.png'))
+                        self.assertEqual(result['url'],'/api/dish-images/r1.png')
+                        page.wait_for_function("document.querySelector('#sheet-content img[src=\"/api/dish-images/r1.png\"]')?.naturalWidth>0",timeout=8000)
+                        cli('pack-1-agent-orchestration/tools/kitchen_db.py','recipe','update',json.dumps({'id':'r1','asset_key':'custom:absent.png'}))
+                        page.wait_for_function("(()=>{const img=document.querySelector('#sheet-content img[src=\"/api/dish-images/absent.png\"]');return img?.hidden && !img.nextElementSibling.hidden && img.nextElementSibling.textContent==='🍅';})()",timeout=8000)
+                        # Accessible settings toggle, actual PATCH persistence, both responsive widths.
+                        page.set_viewport_size({'width':390,'height':844})
+                        page.evaluate("openSheet('settings')")
+                        switch=page.get_by_role('switch',name='AI 自动生成新菜品图')
+                        self.assertTrue(switch.is_checked())
+                        page.screenshot(path=str(artifacts/'settings-mobile.png'))
+                        switch.uncheck();page.wait_for_function('!pending')
+                        self.assertFalse(page.request.get(url+'/api/bootstrap').json()['profile']['autoDishImage'])
+                        page.reload(wait_until='networkidle');page.wait_for_function('ready===true')
+                        page.evaluate("openSheet('settings')")
+                        self.assertFalse(page.get_by_role('switch').is_checked())
+                        page.evaluate('toggleLang()');page.wait_for_function('!pending')
+                        self.assertIn('Uses free CSP for text-only recipes (~$0.04/img), toggle off anytime',page.locator('#sheet-content').inner_text())
+                        page.set_viewport_size({'width':1280,'height':900})
+                        page.screenshot(path=str(artifacts/'settings-desktop.png'))
+                        page.evaluate("toggleLang();closeSheet();switchTab('fridge')")
+                        page.wait_for_function('!pending')
+                        page.set_viewport_size({'width':390,'height':844})
+                        page.get_by_role('button',name='+ 写一张',exact=True).click()
+                        page.locator('#note-input').fill('明晚朋友来做客')
+                        page.get_by_role('button',name='贴到冰箱门',exact=True).click()
+                        page.wait_for_function('!pending')
+                        self.assertTrue(page.get_by_text('明晚朋友来做客',exact=True).is_visible())
+                        note=cli('pack-1-agent-orchestration/tools/kitchen_db.py','note','add',json.dumps({'content':'周五加班不回家吃'}))['data']
+                        page.wait_for_function("state.notes.some(x=>x.content==='周五加班不回家吃')",timeout=8000)
+                        page.screenshot(path=str(artifacts/'fridge-notes-mobile.png'))
+                        page.evaluate("switchTab('today')")
+                        self.assertTrue(page.get_by_text('周五加班不回家吃',exact=True).is_visible())
+                        page.screenshot(path=str(artifacts/'today-notes-mobile.png'))
+                        page.locator(f"button[onclick=\"removeNote('{note['id']}')\"]").click()
+                        page.wait_for_function('!pending')
+                        self.assertEqual(page.get_by_text('周五加班不回家吃',exact=True).count(),0)
+                        self.assertEqual(errors,[])
+                        browser.close()
+                finally:
+                    server.terminate();server.wait(timeout=5)
+
+if __name__=='__main__':unittest.main()
