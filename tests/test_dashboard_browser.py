@@ -19,6 +19,64 @@ NODE='/opt/homebrew/opt/node@22/bin/node'
 
 @unittest.skipUnless(sync_playwright, 'Playwright is required for browser verification')
 class DashboardBrowserTests(unittest.TestCase):
+    def test_unloaded_dashboard_recovers_and_script_crash_stays_visible(self):
+        with tempfile.TemporaryDirectory(prefix='simmer-recovery-') as home:
+            with socket.socket() as sock:
+                sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]
+            env={**os.environ,'KITCHEN_AGENT_HOME':home,'PORT':str(port),'KITCHEN_HERMES':'/nonexistent-hermes'}
+            seeded=subprocess.run(['python3','pack-1-agent-orchestration/schema/seed_recipes.py'],cwd=ROOT,env=env,capture_output=True)
+            self.assertEqual(seeded.returncode,0)
+            server=subprocess.Popen([NODE,'pack-2-liveware-dashboard/server/liveware-server.mjs'],cwd=ROOT,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            try:
+                url=f'http://127.0.0.1:{port}'
+                for _ in range(200):
+                    try:
+                        urllib.request.urlopen(url+'/api/health',timeout=1);break
+                    except OSError:time.sleep(.05)
+                with sync_playwright() as pw:
+                    browser=pw.chromium.launch(headless=True,channel='chrome')
+                    page=browser.new_page(extra_http_headers={'x-clawchat-user-id':'recovery-test'})
+                    # Old cached code can throw before registering any of its recovery logic.
+                    page.route('**/app-wiring*.js',lambda route:route.fulfill(status=200,content_type='application/javascript',body='throw new ReferenceError("dietaryStatus is not defined");'))
+                    page.goto(url,wait_until='networkidle')
+                    banner=page.locator('#dashboard-load-notice')
+                    banner.wait_for(state='visible',timeout=9000)
+                    self.assertTrue(banner.get_by_role('button',name='重新加载',exact=True).is_visible())
+                    page.wait_for_timeout(1000)
+                    self.assertTrue(banner.is_visible())
+                    page.unroute('**/app-wiring*.js')
+                    # A failed first bootstrap stays visible and mutations request recovery.
+                    fail={'active':True}
+                    def bootstrap(route):
+                        if fail['active']:route.fulfill(status=500,content_type='application/json',body='{"ok":false,"error":"temporary failure"}')
+                        else:route.continue_()
+                    page.route('**/api/bootstrap',bootstrap)
+                    page.reload(wait_until='networkidle')
+                    banner.wait_for(state='visible',timeout=9000)
+                    self.assertFalse(page.evaluate('ready'))
+                    page.evaluate("switchTab('fridge');openInventory()")
+                    page.locator('#inventory-text').fill('鸡蛋')
+                    page.get_by_role('button',name='入库',exact=True).click()
+                    self.assertNotIn('正在同步，请稍候',page.locator('#toast-slot').inner_text())
+                    self.assertTrue(banner.is_visible())
+                    fail['active']=False
+                    page.wait_for_function('ready===true',timeout=9000)
+                    banner.wait_for(state='hidden',timeout=3000)
+                    page.evaluate('closeSheet()')
+                    # A transient initial render error must not prevent bootstrap either.
+                    page.unroute('**/api/bootstrap')
+                    def render_crash(route):
+                        response=route.fetch()
+                        code=response.text().replace('try{render();}', 'const savedRender=render;let failRender=true;render=function(){if(failRender){failRender=false;throw new ReferenceError("initial render");}return savedRender();};try{render();}')
+                        route.fulfill(response=response,body=code)
+                    page.route('**/app-wiring*.js',render_crash)
+                    page.reload(wait_until='networkidle')
+                    page.wait_for_function('ready===true',timeout=9000)
+                    banner.wait_for(state='hidden',timeout=3000)
+                    browser.close()
+            finally:
+                server.terminate();server.wait(timeout=10)
+
     def test_controls_and_live_cli_sync(self):
         with tempfile.TemporaryDirectory(prefix='simmer-browser-') as home:
             with socket.socket() as sock:
@@ -43,6 +101,15 @@ class DashboardBrowserTests(unittest.TestCase):
                         errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
                         page.goto(url,wait_until='networkidle')
                         page.wait_for_function('ready===true')
+                        import re, hashlib
+                        urls=page.locator('script[src]').evaluate_all('(nodes)=>nodes.map(n=>n.getAttribute("src")).filter(s=>!s.startsWith("https:"))')
+                        self.assertEqual(len(urls),8)
+                        for script in urls:
+                            match=re.fullmatch(r'[\w-]+\.([a-f0-9]{12})\.js',script)
+                            self.assertIsNotNone(match,script)
+                            response=page.request.get(url+'/'+script)
+                            self.assertEqual(response.status,200)
+                            self.assertEqual(hashlib.sha256(response.body()).hexdigest()[:12],match[1])
                         page.locator('button[onclick="switchTab(\'fridge\')"]').last.click()
                         for recipe_id in ('r1','r6'):
                             page.get_by_role('button',name='+ 添加',exact=True).click()

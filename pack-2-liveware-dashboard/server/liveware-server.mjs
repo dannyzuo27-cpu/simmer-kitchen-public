@@ -240,13 +240,41 @@ export class PriceProvider{compare(){throw Error('PriceProvider.compare must be 
 class ReceiptPriceProvider extends PriceProvider{compare(query){const refs=all('fridge_items').filter(x=>x.unit_price!==null&&(!query||x.canonical_key.includes(query)||x.name_json.includes(query))).map(x=>({name:decode(x).name,unit_price:x.unit_price,currency:profile().currency_symbol,source:'historical_receipt'}));const q=encodeURIComponent(query);return {ok:true,reference_prices:refs,links:[{country:'CN',name:'京东',url:'https://search.jd.com/Search?keyword='+q},{country:'US',name:'Walmart',url:'https://www.walmart.com/search?q='+q},{country:'UK',name:'Tesco',url:'https://www.tesco.com/groceries/en-GB/search?query='+q}],live_prices:false};}}
 const priceProvider=new ReceiptPriceProvider();
 function reply(res,status,data,type='application/json; charset=utf-8',cache='no-store, no-cache, max-age=0, must-revalidate'){res.writeHead(status,{'Content-Type':type,'Cache-Control':cache,'Pragma':'no-cache','Expires':'0','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin'});res.end(type.startsWith('application/json')?JSON.stringify(data):data);}
+// Cache the exact served bytes and their content address by source metadata.
+const scriptSources=new Map(['festival-clock','ingredient-emoji','basic-seasonings','dietary-check','app-wiring'].map(name=>[name+'.js',{files:[path.join(PUBLIC,name+'.js')]}]));
+const schemaFile=name=>path.join(ROOT,'pack-1-agent-orchestration/schema',name+'.json');
+scriptSources.set('ingredient-emojis-data.js',{
+ files:['ingredient-emojis','recipe-emojis','starter_recipes'].map(schemaFile),
+ generate:([ingredients,recipes,starters])=>'globalThis.ingredientEmojiRules='+JSON.stringify(ingredients)+';globalThis.recipeEmojiRules='+JSON.stringify(recipes)+';globalThis.starterRecipeEmojis='+JSON.stringify(Object.fromEntries(starters.map(r=>[r.id,r.emoji])))+';'
+});
+scriptSources.set('basic-seasonings-data.js',{files:[schemaFile('basic-seasonings')],generate:([rules])=>'globalThis.basicSeasoningRules='+JSON.stringify(rules)+';'});
+scriptSources.set('dietary-rules-data.js',{files:[schemaFile('dietary-rules')],generate:([rules])=>'globalThis.dietaryRules='+JSON.stringify(rules)+';'});
+function dashboardScript(name){
+ const source=scriptSources.get(name);if(!source)return null;
+ const signature=source.files.map(file=>{const st=statSync(file);return [st.mtimeMs,st.ctimeMs,st.size].join(':');}).join('|');
+ if(source.cached?.signature!==signature){
+  const bytes=source.generate?Buffer.from(source.generate(source.files.map(file=>JSON.parse(readFileSync(file,'utf8'))))):readFileSync(source.files[0]);
+  source.cached={signature,bytes,hash:createHash('sha256').update(bytes).digest('hex').slice(0,12)};
+ }
+ return source.cached;
+}
+function dashboardHtml(bytes){
+ return bytes.toString('utf8').replace(/(<script\s+src=")(\/?)([\w-]+)(?:\.[a-f0-9]{12})?\.js(")/g,(match,prefix,slash,base,suffix)=>{
+  const script=dashboardScript(base+'.js');return script?prefix+slash+base+'.'+script.hash+'.js'+suffix:match;
+ });
+}
 const server=http.createServer(async(req,res)=>{try{const u=new URL(req.url,'http://127.0.0.1');let pathname;try{pathname=decodeURIComponent(u.pathname);}catch{bad('Invalid path');}const method=req.method;
  if(pathname==='/api/health'&&method==='GET')return reply(res,200,{ok:true});
  const identity=req.headers['x-clawchat-user-id'];if(typeof identity!=='string'||!identity.trim()||identity.length>200)return reply(res,401,{ok:false,error:'ClawChat authentication required'});
+ // Known script routes precede static serving; stale addresses never fall through.
+ const scriptMatch=pathname.match(/^\/([\w-]+)(?:\.([a-f0-9]{12}))?\.js$/);
+ if(scriptMatch&&scriptSources.has(scriptMatch[1]+'.js')&&['GET','HEAD'].includes(method)){
+  const script=dashboardScript(scriptMatch[1]+'.js');
+  if(scriptMatch[2]&&scriptMatch[2]!==script.hash)return reply(res,404,{ok:false,error:'Script version not found'});
+  return reply(res,200,method==='HEAD'?Buffer.alloc(0):script.bytes,'application/javascript; charset=utf-8');
+ }
  // Gateway is the only public route. Cookies and viewer identity are verified upstream.
  const origin=req.headers.origin;if(!['GET','HEAD'].includes(method)&&origin){let host;try{host=new URL(origin).host;}catch{bad('Invalid origin',403);}if(host!==req.headers.host&&host!==req.headers['x-forwarded-host'])bad('Cross-origin write rejected',403);}
- if(pathname==='/ingredient-emojis-data.js'&&method==='GET')return reply(res,200,'globalThis.ingredientEmojiRules='+JSON.stringify(EMOJI_RULES)+';globalThis.recipeEmojiRules='+JSON.stringify(RECIPE_EMOJIS)+';globalThis.starterRecipeEmojis='+JSON.stringify(STARTER_RECIPE_EMOJIS)+';','application/javascript; charset=utf-8');
- if(pathname==='/basic-seasonings-data.js'&&method==='GET')return reply(res,200,'globalThis.basicSeasoningRules='+JSON.stringify(BASIC_SEASONINGS)+';','application/javascript; charset=utf-8');
  if(pathname.startsWith('/api/dish-images/')&&['GET','HEAD'].includes(method)){
   const filename=pathname.slice('/api/dish-images/'.length);
   if(!/^[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp)$/.test(filename))bad('Invalid image filename');
@@ -268,7 +296,6 @@ const server=http.createServer(async(req,res)=>{try{const u=new URL(req.url,'htt
    return frontend(db.prepare('SELECT * FROM recipes WHERE id=?').get(row.id),'recipes');
   });return reply(res,200,{ok:true,recipe});
  }
- if(pathname==='/dietary-rules-data.js'&&method==='GET')return reply(res,200,'globalThis.dietaryRules='+JSON.stringify(DIETARY_RULES)+';','application/javascript; charset=utf-8');
  if(pathname==='/api/version'&&method==='GET')return reply(res,200,version());
  if(pathname==='/api/plan'&&method==='POST'){const b=await body(req);const item=transaction(()=>{const count=db.prepare('SELECT count(*) AS n FROM planned_meals').get().n,plan=addPlan(b);
   if(db.prepare('SELECT count(*) AS n FROM planned_meals').get().n>count)logEvent('plan_add',say(EVENT_TEXT.events.plan_add,{name:localName(db.prepare('SELECT title_json FROM recipes WHERE id=?').get(plan.recipe_id)?.title_json)}));return plan;});return reply(res,201,{ok:true,item});}
@@ -299,7 +326,7 @@ const server=http.createServer(async(req,res)=>{try{const u=new URL(req.url,'htt
  if(!['GET','HEAD'].includes(method))return reply(res,405,{ok:false,error:'Method not allowed'});
  const file=path.resolve(PUBLIC,'.'+(pathname==='/'?'/index.html':pathname));if(!file.startsWith(PUBLIC+path.sep)||!existsSync(file)||!statSync(file).isFile())return reply(res,404,{ok:false,error:'Not found'});
  const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml','.json':'application/json'}[path.extname(file)]||'application/octet-stream';
- return reply(res,200,method==='HEAD'?Buffer.alloc(0):readFileSync(file),mime,'no-cache, max-age=0, must-revalidate');
+ return reply(res,200,method==='HEAD'?Buffer.alloc(0):file===path.join(PUBLIC,'index.html')?dashboardHtml(readFileSync(file)):readFileSync(file),mime,'no-cache, max-age=0, must-revalidate');
  }catch(e){reply(res,e.status||((e.code||'').startsWith('ERR_SQLITE')?400:500),{ok:false,error:e.status?e.message:'Request could not be completed'});}});
 server.listen(PORT,'127.0.0.1',()=>console.log(JSON.stringify({ok:true,host:'127.0.0.1',port:PORT,database:DBFILE})));
 for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=>server.close(()=>{db.close();process.exit(0);}));

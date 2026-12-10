@@ -22,6 +22,10 @@ Recipe imports accept complete share text, validate the first HTTP(S) URL and ev
 
 SQLite state belongs outside Git (`KITCHEN_AGENT_HOME`, default `~/.kitchen-agent`). Never commit household data, credentials, approval receipts, SSH access files or generated release/media artifacts. The server trusts the authenticated gateway's identity header and binds only to loopback; do not expose it directly.
 
+Dashboard HTML responses automatically fingerprint all eight local scripts by served bytes.
+Keep source script names unversioned; never hand-maintain versions. See `ops/README.md`
+for the immutable public-edge cache and safe deployment order.
+
 ## Shared clock and memory
 
 `public/festival-clock.js` owns server/browser festival calendar arithmetic; use household timezone on the server and browser local date offline. Never trust seed countdowns. Memory tables retain 30 events; `action`/`summary` and note `scope`/`expires_at` are virtual compatibility aliases. Both runtimes must migrate them without replacing household data. `expires_on` is the first absent day; `expires_at` is the inclusive last active day.

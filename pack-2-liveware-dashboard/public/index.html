@@ -1914,5 +1914,21 @@
   <script src="dietary-rules-data.js"></script>
   <script src="dietary-check.js"></script>
   <script src="app-wiring.js"></script>
+  <div id="dashboard-load-notice" role="alert" class="hidden fixed bottom-24 left-4 right-4 z-[9999] rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 shadow-lg">
+    看板没有加载出来，可能是脚本版本不一致或网络问题，正在重试…
+    <button type="button" class="ml-2 underline font-bold" onclick="location.reload()">重新加载</button>
+  </div>
+  <script>
+    (() => {
+      const notice = document.getElementById('dashboard-load-notice');
+      const started = Date.now();
+      setInterval(() => {
+        let loaded = false;
+        try { loaded = typeof ready !== 'undefined' && ready === true; } catch {}
+        if (loaded) notice.classList.add('hidden');
+        else if (Date.now() - started >= 4500) notice.classList.remove('hidden');
+      }, 500);
+    })();
+  </script>
 </body>
 </html>

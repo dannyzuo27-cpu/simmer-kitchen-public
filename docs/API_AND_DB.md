@@ -552,3 +552,23 @@ flag is a usage error. No HTTP or SQLite schema changes.
 `update_scheduled.py` is the Hermes scripts entrypoint: shares proactive_deliveries
 and proactive_state quotas, marks the SHA only after quota reservation, and invokes
 Hermes solely for an eligible new-version message. No-Agent cron is not approval.
+
+## Dashboard script delivery and recovery
+
+Authenticated `GET /` and `GET /index.html` rewrite the eight local script URLs
+in the response to `name.<sha256-first-12-hex>.js`; the source HTML stays unversioned.
+Five disk scripts and three generated rule scripts share one byte/hash cache,
+invalidated by source mtime, ctime and size (including every JSON dependency).
+`GET`/`HEAD` on a current fingerprint returns the same bytes as the original URL
+(`HEAD` has no body); stale fingerprints return 404 before static-file lookup.
+Original script URLs remain available for compatibility. Existing fingerprinted
+HTML is also rewritten to the current content addresses during hot deployment.
+The public gateway can cache JavaScript for 30 days, overriding origin headers.
+
+Bootstrap and rendering failures keep writes disabled with an honest loading
+message. The 3-second heartbeat retries initial hydration, with one attempt in
+flight; only a successful hydration/render sets `ready`. Initial render errors
+do not prevent hydration. A separate inline watchdog shows a persistent reload
+notice after 4.5 seconds if `ready` is absent, uninitialized or false, even when
+the adapter script fails. Bootstrap failures show that notice immediately; it
+hides on recovery. Pending writes alone use the syncing message.

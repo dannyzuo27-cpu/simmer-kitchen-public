@@ -1,5 +1,25 @@
 # Simmer staging operations
 
+## Dashboard cache and hot deployment
+
+The Liveware public edge caches `.js` for 30 days as immutable and cannot be
+invalidated by origin cache headers. A script content change must change its URL.
+The server automatically rewrites the eight local script addresses in HTML
+responses using the first 12 hex characters of SHA-256 of the actual served bytes,
+including generated JSON-rule scripts. Keep `index.html` source names unversioned;
+never serve a page that references unversioned local scripts through the edge.
+Stale fingerprints return 404 rather than serving different bytes at one address.
+
+For a manual hot update, back up SQLite using its online backup interface and
+retain code rollback copies outside the public directory. Install and syntax-check
+the fingerprint-aware server first, then restart only the kitchen service while
+keeping the existing fingerprinted page. Write new scripts atomically, write the
+page last, and verify all eight response URLs, bytes and hashes before removing
+obsolete manual fingerprint copies. The server resolves current fingerprint URLs
+from source files and generated data, so copies are unnecessary. Keep household
+data intact. A rollback must restore the prior server together with its prior
+fingerprinted page and script copies; do not restore a live household database.
+
 ## Portable clone startup (v1.0.1)
 
 Install the authored per-profile files once with

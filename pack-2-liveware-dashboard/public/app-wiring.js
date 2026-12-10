@@ -93,7 +93,8 @@ async function commit(before, requests, reconcile = false) {
   } finally { pending = false; }
 }
 function canMutate() {
-  if (!ready || pending) { showToast(state.lang === 'zh' ? '正在同步，请稍候' : 'Syncing, please wait'); return false; }
+  if (!ready) { showLoadNotice(); showToast(state.lang === 'zh' ? '看板还没加载出来，正在重试…' : 'Dashboard has not loaded yet. Retrying…'); void retryInitialLoad(); return false; }
+  if (pending) { showToast(state.lang === 'zh' ? '正在同步，请稍候' : 'Syncing, please wait'); return false; }
   return true;
 }
 // Existing interactions remain synchronous and optimistic. One transaction at a time
@@ -353,7 +354,8 @@ async function requestSos(preset) {
 let lastVersion=null, checkingVersion=false;
 function syncBlocked(){return document.visibilityState!=='visible'||pending||inputSheetOpen||(currentSheet?.[0]==='diners'&&(state.addingDiner||state.editingDinerId))||state.editingKitchenName||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);}
 async function checkVersion(){
- if(!ready||checkingVersion||syncBlocked())return;
+ if(!ready){await retryInitialLoad();return;}
+ if(checkingVersion||syncBlocked())return;
  checkingVersion=true;
  try{
   const data=await api('version');if(syncBlocked())return;
@@ -370,5 +372,16 @@ async function checkVersion(){
 }
 setInterval(checkVersion,3000);
 document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='visible')void checkVersion();});
-render();
-hydrate().then(()=>{ready=true;}).catch(error=>showToast('厨房加载失败，请刷新重试：'+error.message));
+let initialLoad=null;
+function showLoadNotice(){document.getElementById('dashboard-load-notice')?.classList.remove('hidden');}
+function retryInitialLoad(){
+ if(ready)return Promise.resolve();
+ if(initialLoad)return initialLoad;
+ initialLoad=hydrate().then(()=>{
+  ready=true;
+  document.getElementById('dashboard-load-notice')?.classList.add('hidden');
+ }).catch(()=>showLoadNotice()).finally(()=>{initialLoad=null;});
+ return initialLoad;
+}
+try{render();}catch{showLoadNotice();}
+void retryInitialLoad();
