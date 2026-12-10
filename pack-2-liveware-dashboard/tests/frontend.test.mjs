@@ -410,15 +410,18 @@ test('agent order adapter, safe fallback, text boundary and silent replan',async
    d.recipe.steps.forEach((s,i)=>payload.steps.push({dish:d.planId,step:i,at:i,handsOff:false,note:i===0?'<img src=x onerror=alert(1)>':null}));
  });
  state.cookSequence={state:'ready',matches:true,payload};renderBody();`);
+ assert.match(a.element('app-scroll').innerHTML,/顺序由小咕噜排的，请结合火候调整。/);
+ a.run("state.lang='en';renderBody()");assert.match(a.element('app-scroll').innerHTML,/Arranged by Simmer; adjust to your own stove\./);a.run("state.lang='zh';renderBody()");
  assert.equal(a.run('tonightSequence().source'),'agent');assert.equal(a.run('tonightSequence().totalMinutes'),40);
  assert.match(a.element('app-scroll').innerHTML,/小咕噜排的/);assert.match(a.element('app-scroll').innerHTML,/&lt;img src=x onerror=alert\(1\)&gt;/);assert.doesNotMatch(a.element('app-scroll').innerHTML,/<img src=x/);
  const expected=a.run('state.cookSequence.payload.dishes[0].dish');assert.equal(a.run('tonightSequence().dishes[0].planId'),expected);
  a.run("openOrderCook('step')");assert.match(a.element('focus-cook-overlay').innerHTML,/data-order-note/);assert.doesNotMatch(a.element('focus-cook-overlay').innerHTML,/<img src=x/);
  a.run("state.cookView='overview';renderFocusCook()");assert.match(a.element('focus-cook-overlay').innerHTML,/data-order-note/);
  for(const state of ['pending','failed']){
-   a.run(`state.cookSequence.state='${state}';renderBody()`);assert.equal(a.run('tonightSequence().source'),undefined);assert.match(a.element('app-scroll').innerHTML,new RegExp(state==='pending'?'正在排':'没排出来'));
+   a.run(`state.cookSequence.state='${state}';renderBody()`);assert.match(a.element('app-scroll').innerHTML,/按步骤文字估排，请结合火候调整；未计灶眼数量。/);assert.equal(a.run('tonightSequence().source'),undefined);assert.match(a.element('app-scroll').innerHTML,new RegExp(state==='pending'?'正在排':'没排出来'));
  }
- a.run("state.cookSequence.state='ready';state.cookSequence.matches=false;renderBody()");assert.equal(a.run('tonightSequence().source'),undefined);
+ a.run("state.cookSequence.state='ready';state.cookSequence.matches=false;renderBody()");assert.equal(a.run('tonightSequence().source'),undefined);assert.match(a.element('app-scroll').innerHTML,/按步骤文字估排/);
+ a.run("state.lang='en';renderBody()");assert.match(a.element('app-scroll').innerHTML,/Estimated from instructions; adjust to doneness and available burners\./);a.run("state.lang='zh'");
  for(const bad of [null,{},[],{v:1,steps:[{}],dishes:[]},{v:1,totalMinutes:40,summary:[],steps:[],dishes:[]}]){
    a.run(`state.cookSequence={state:'ready',matches:true,payload:${JSON.stringify(bad)}};renderBody()`);assert.equal(a.run('tonightSequence().source'),undefined);
  }
@@ -426,4 +429,11 @@ test('agent order adapter, safe fallback, text boundary and silent replan',async
  a.run("state.cookSequence.state='failed';renderBody()");assert.match(a.element('app-scroll').innerHTML,/Simmer could not plan|Ask Simmer to replan/);
  const toast=a.element('toast-slot').innerHTML;await a.run('regenerateSequence()');assert.equal(a.element('toast-slot').innerHTML,toast);
  const request=a.requests.find(x=>x[0]==='/api/sequence/regenerate');assert.equal(request[1].method,'POST');assert.equal(request[1].body,'{}');
+});
+
+test('failed replan has human bilingual copy regardless of raw API error',async()=>{
+ const a=await app();a.fail();
+ for(const [lang,text] of [['zh','重排失败，请稍后重试。'],['en','Could not replan. Please try again.']]){
+ a.run(`state.lang='${lang}'`);await a.run('regenerateSequence()');assert.ok(a.element('toast-slot').innerHTML.includes(text));
+ }
 });

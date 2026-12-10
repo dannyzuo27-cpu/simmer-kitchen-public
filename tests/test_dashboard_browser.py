@@ -362,7 +362,7 @@ import sys,json,os,time
 from pathlib import Path
 h=Path(os.environ['KITCHEN_AGENT_HOME']);prompt=sys.stdin.read();mode=(h/'mode').read_text()
 if mode=='failed':print('{"v":2}');sys.exit()
-time.sleep(1)
+time.sleep(6)
 dishes=json.loads(prompt.split('数据：',1)[1].split('\\n上次的 JSON：')[0])['dishes']
 p={'v':1,'totalMinutes':18,'summary':'豆腐先炖，空当炒肉丝，番茄炒蛋最后下锅。','steps':[],'dishes':[]}
 for d in dishes:
@@ -386,19 +386,39 @@ print(json.dumps(p,ensure_ascii=False))
                     page=browser.new_page(viewport={'width':390,'height':844},device_scale_factor=2,extra_http_headers={'x-clawchat-user-id':'agent-browser-test'})
                     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
                     requests=[];page.on('request',lambda r:requests.append(r.url) if r.url.endswith('/api/sequence/regenerate') else None)
-                    page.goto(url,wait_until='networkidle');page.wait_for_function('ready')
+                    # Observe DOM writes before any page script runs; no callable return
+                    # from evaluate can accidentally invoke showToast(null).
+                    page.add_init_script('''window.__toasts=[];new MutationObserver(ms=>{for(const m of ms){if(m.target.id==='toast-slot'&&m.addedNodes.length)window.__toasts.push([...m.addedNodes].map(n=>n.textContent).join(''));}}).observe(document,{subtree:true,childList:true});''')
                     for recipe in ['r4','r1','r3']:
-                        page.request.post(url+'/api/plan',data={'recipe_id':recipe})
-                    page.evaluate('hydrate()')
-                    artifacts=Path('/tmp/zk-tools/shots/agent');artifacts.mkdir(parents=True,exist_ok=True)
+                        self.assertEqual(page.request.post(url+'/api/plan',data={'recipe_id':recipe}).status,201)
+                    # Optional acceptance input: actual instance-served HTML, against
+                    # this isolated server and its fingerprinted scripts.
+                    served=os.environ.get('SIMMER_ACCEPTANCE_HTML')
+                    if served:
+                        page.route(url+'/',lambda route:route.fulfill(status=200,content_type='text/html; charset=utf-8',body=Path(served).read_bytes()))
+                    page.goto(url,wait_until='networkidle');page.wait_for_function('ready')
+                    artifacts=Path('/tmp/zk-tools/shots/agent2');artifacts.mkdir(parents=True,exist_ok=True)
                     def ticket_shot(name):
                         style=page.add_style_tag(content='body{overflow:visible!important} #phone-shell{height:auto!important;overflow:visible!important} #app-scroll{overflow:visible!important;flex:none!important} #bottom-nav{display:none!important}')
                         page.locator('.ticket-print').first.screenshot(path=str(artifacts/name));style.evaluate('(el)=>el.remove()')
-                    self.assertIn('正在排',page.locator('.ticket-print').first.inner_text());ticket_shot('2-pending.png')
+                    self.assertIn('正在排',page.locator('.ticket-print').first.inner_text())
+                    self.assertIn('按步骤文字估排，请结合火候调整；未计灶眼数量。',page.locator('.thermal-ticket').inner_text())
+                    # Range geometry proves every character in dish · action stays
+                    # on one line, including the separator, at the real 390px width.
+                    pairs=page.locator('[data-order-wait-next]')
+                    self.assertGreater(pairs.count(),0)
+                    for pair in pairs.all():
+                        self.assertIn(' · ',pair.inner_text())
+                        self.assertTrue(pair.evaluate('''el=>{const r=document.createRange();r.selectNodeContents(el);return new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size===1;}'''))
+                    ticket_shot('2-pending.png')
                     page.wait_for_function("state.cookSequence?.state==='ready'",timeout=20000)
                     self.assertEqual(page.evaluate('tonightSequence().source'),'agent')
                     self.assertEqual(page.evaluate('tonightSequence().dishes.map(d=>d.recipeId)'),['r4','r1','r3'])
                     self.assertIn('豆腐先炖',page.locator('[data-sequence-summary]').inner_text());self.assertIn('先把锅具摆好',page.locator('.ticket-print').first.inner_text())
+                    self.assertIn('顺序由小咕噜排的，请结合火候调整。',page.locator('.thermal-ticket').inner_text())
+                    page.evaluate("state.lang='en';renderBody()")
+                    self.assertIn('Arranged by Simmer; adjust to your own stove.',page.locator('.thermal-ticket').inner_text())
+                    page.evaluate("state.lang='zh';renderBody()")
                     self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'),390);ticket_shot('1-ready-ticket.png')
                     page.evaluate("openOrderCook('overview')");page.screenshot(path=str(artifacts/'4-overview.png'))
                     page.evaluate('selectOrderStep(0)');self.assertIn('先把锅具摆好',page.locator('#focus-cook-overlay').inner_text());page.screenshot(path=str(artifacts/'5-step-note.png'))
@@ -408,7 +428,24 @@ print(json.dumps(p,ensure_ascii=False))
                     self.assertEqual(len(requests),1);self.assertEqual(page.locator('#toast-slot').inner_text(),toast)
                     page.wait_for_function("state.cookSequence?.state==='failed'",timeout=15000);ticket_shot('3-failed.png')
                     (h/'mode').write_text('ready');page.evaluate('regenerateSequence()');page.wait_for_function("state.cookSequence?.state==='ready'",timeout=15000)
-                    page.evaluate("openOrderCook('overview')")
+                    self.assertEqual(page.evaluate('window.__toasts'),[])
+                    self.assertEqual(errors,[])
+                    print('order acceptance:',json.dumps({'served_html':bool(served),'success_toasts':page.evaluate('window.__toasts'),'page_errors':errors,'viewport':[390,844],'scale':2}))
+                    # A failed HTTP replan request gets human copy in either language,
+                    # even when the service supplies a non-string error.
+                    failure={'error':None}
+                    page.route('**/api/sequence/regenerate',lambda route:route.fulfill(status=500,content_type='application/json',body=json.dumps({'ok':False,**failure})))
+                    expected_failures=[]
+                    for raw in [None,{'detail':'unavailable'},'undefined']:
+                        failure['error']=raw
+                        for lang,expected in [('zh','重排失败，请稍后重试。'),('en','Could not replan. Please try again.')]:
+                            page.evaluate('(lang)=>{state.lang=lang}',lang)
+                            page.evaluate('regenerateSequence()')
+                            self.assertEqual(page.locator('#toast-slot').inner_text(),expected)
+                            expected_failures.append(expected)
+                    self.assertEqual(page.evaluate('window.__toasts'),expected_failures)
+                    page.unroute('**/api/sequence/regenerate')
+                    page.evaluate("state.lang='zh';openOrderCook('overview')")
                     for recipe in ['r4','r1','r3']:
                         page.evaluate(f"selectOrderAction(orderSequence().actions.findIndex(a=>a.recipeId==='{recipe}'&&a.isLast))")
                         page.locator(f'button[onclick="finishOrderDish(\'{recipe}\')"]').click();page.wait_for_function('!pending')

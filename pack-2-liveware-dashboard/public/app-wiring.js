@@ -450,6 +450,6 @@ async function regenerateSequence() {
  if(!ready||pending)return;
  pending=true;
  try{await api('sequence/regenerate','POST',{});await hydrate();}
- catch(error){showToast(error.message);}
+ catch(error){showToast(state.lang==='zh'?'重排失败，请稍后重试。':'Could not replan. Please try again.');}
  finally{pending=false;}
 }

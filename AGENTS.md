@@ -24,7 +24,7 @@ SQLite state belongs outside Git (`KITCHEN_AGENT_HOME`, default `~/.kitchen-agen
 
 Dashboard HTML responses automatically fingerprint all eight local scripts by served bytes.
 Cooking orders are shared in `cook_sequences`; Python `sequence set` alone validates payloads. The board debounces Hermes planning, preserves chat overrides, and falls back to its rule order. Numbered prep/action checklists remain frontend-only; preserve original action indexes, its open-order snapshot and pass `plan_id` on per-dish settlement.
-Home ticket prep rows use step titles; overview keeps full prep instructions. Dish/action labels use ` · `; first-action and serving labels stay on one line with ellipsis.
+Home ticket prep rows use step titles; overview keeps full prep instructions. Dish/action labels use ` · `; first-action and serving labels stay on one line with ellipsis. Hands-off callouts keep dish/action pairs together. Ticket footnotes distinguish applied agent orders from rule estimates; successful order transitions and replanning stay silent.
 Keep source script names unversioned; never hand-maintain versions. See `ops/README.md`
 for the immutable public-edge cache and safe deployment order.
 

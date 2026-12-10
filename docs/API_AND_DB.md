@@ -638,7 +638,7 @@ pending rows. Ready/matching payloads adapt into the existing frontend sequence;
 all other states and malformed payloads use the rule fallback. Open cooking
 orders retain their original recipes and settlement plan IDs; focus aligns by
 plan and original step when a replacement order arrives. Model text is escaped
-at the normal rendering boundary. Replanning and polling succeed silently.
+at the normal rendering boundary. Replanning and polling succeed silently. Failed replan requests show localized retry copy, never raw API errors. Agent-applied tickets say `顺序由小咕噜排的，请结合火候调整。` / `Arranged by Simmer; adjust to your own stove.`; rule fallbacks retain their instruction-estimate footnote. Hands-off callouts keep each dish/action pair on one line.
 
 Snapshot adds `cook_order` after `today_plan`: non-ready `{state}` (failed also
 reason), or `{state:"ready",total,summary,steps:[numbered title references]}`
