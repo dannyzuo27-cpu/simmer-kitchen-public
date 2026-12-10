@@ -601,7 +601,7 @@ are browser-only and never settle a dish or deduct stock.
 Home ticket prep rows and the first-action card use available prep step titles
 (joined by locale), falling back to prepList when titles are absent. Overview
 and step previews retain full prepList instructions. Dish/action pairs use ` · `.
-First-action text and serving button labels truncate on one line; serving labels
+First-action text and serving button labels wrap in full; serving labels
 are `📸 菜名 · 出锅` / `📸 Serve dish name`, with no settlement behavior change.
 
 ## Shared agent cooking order
@@ -638,7 +638,7 @@ pending rows. Ready/matching payloads adapt into the existing frontend sequence;
 all other states and malformed payloads use the rule fallback. Open cooking
 orders retain their original recipes and settlement plan IDs; focus aligns by
 plan and original step when a replacement order arrives. Model text is escaped
-at the normal rendering boundary. Replanning and polling succeed silently. Failed replan requests show localized retry copy, never raw API errors. Agent-applied tickets say `顺序由小咕噜排的，请结合火候调整。` / `Arranged by Simmer; adjust to your own stove.`; rule fallbacks retain their instruction-estimate footnote. Hands-off callouts keep each dish/action pair on one line.
+at the normal rendering boundary. Replanning and polling succeed silently. Failed replan requests show localized retry copy, never raw API errors. Agent-applied tickets say `顺序由小咕噜排的，请结合火候调整。` / `Arranged by Simmer; adjust to your own stove.`; rule fallbacks retain their instruction-estimate footnote. Hands-off callouts wrap in full, with a nonbreaking space keeping the separator after the dish name.
 
 Snapshot adds `cook_order` after `today_plan`: non-ready `{state}` (failed also
 reason), or `{state:"ready",total,summary,steps:[numbered title references]}`
@@ -651,3 +651,5 @@ new variables: existing KITCHEN_AGENT_HOME, KITCHEN_PYTHON and KITCHEN_HERMES ap
 
 解冻是按需操作：首页冷冻抽屉仅预览库存；冰箱页冷冻标题旁有「📌 安排解冻 / 📌 Thaw overnight」（仅在有 level>0 冷冻库存时显示）。thaw 弹层逐食材使用 POST /api/notes（days:1）和 DELETE /api/notes/:id。便签保持 `🧊 睡前把冷冻室的「食材」挪到冷藏慢解冻`，首页冰箱门照常展示。旧 toggleThaw 保留用于部署兼容。
 排序提示词包含当前 level>0 的 frozenIngredients，要求在用到冷冻食材的备菜 note 中提醒解冻（最多30字）。cook_sequence_attempt 的 invalid 日志新增 problemCount 和 problemCodes（固定验证问题短码，未识别为 validation_unknown），不记录提示词、模型原文、菜名或家庭文本。校验底线及重试次数不变。
+
+Dashboard recognizable names (dishes, ingredients and diners) wrap in full without ellipsis. Order tiles use two columns for two or four dishes, otherwise three; dish/action separators stay with the dish name. Sequence summaries have no line clamp. Ingredient preview summaries and the kitchen header retain their existing presentation. This is presentation only; HTTP and database contracts are unchanged.

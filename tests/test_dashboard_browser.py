@@ -26,6 +26,109 @@ def offline_hermes(home):
 
 @unittest.skipUnless(sync_playwright, 'Playwright is required for browser verification')
 class DashboardBrowserTests(unittest.TestCase):
+    def test_names_wrap_without_clipping_at_mobile_widths(self):
+        """Real text geometry, isolated data, optional actual instance HTML bytes."""
+        with tempfile.TemporaryDirectory(prefix='simmer-names-') as home:
+            with socket.socket() as sock:
+                sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
+            env={**os.environ,'KITCHEN_AGENT_HOME':home,'PORT':str(port),'KITCHEN_HERMES':offline_hermes(home)}
+            subprocess.run(['python3','pack-1-agent-orchestration/schema/seed_recipes.py'],env=env,cwd=ROOT,check=True,capture_output=True)
+            server=subprocess.Popen([NODE,'pack-2-liveware-dashboard/server/liveware-server.mjs'],env=env,cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            try:
+                url=f'http://127.0.0.1:{port}'
+                for _ in range(200):
+                    try:urllib.request.urlopen(url+'/api/health',timeout=1);break
+                    except OSError:time.sleep(.05)
+                with sync_playwright() as pw:
+                    browser=pw.chromium.launch(headless=True,channel='chrome')
+                    failures=[]
+                    for width,height in [(390,844),(430,932),(360,800)]:
+                        page=browser.new_page(viewport={'width':width,'height':height},device_scale_factor=2,extra_http_headers={'x-clawchat-user-id':'names-test'})
+                        errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
+                        page.add_init_script("window.nameTestIntervals=[];const interval=window.setInterval;window.setInterval=(...args)=>{const id=interval(...args);window.nameTestIntervals.push(id);return id;}")
+                        served=os.environ.get('SIMMER_ACCEPTANCE_HTML')
+                        if served:page.route(url+'/',lambda route:route.fulfill(status=200,content_type='text/html',body=Path(served).read_bytes()))
+                        page.goto(url,wait_until='networkidle');page.wait_for_function('ready')
+                        # Prevent background hydration from replacing in-memory presentation fixtures.
+                        page.evaluate('window.nameTestIntervals.forEach(clearInterval)')
+                        page.route('**/api/**',lambda route:route.abort())
+                        page.evaluate("""()=>{
+                          const names=['可乐鸡翅','番茄土豆炖牛腩','香菇土豆红烧鸡腿','番茄土豆胡萝卜慢炖牛腩煲'];
+                          state.recipes.slice(0,4).forEach((r,i)=>r.title={zh:names[i],en:'Braised Beef Brisket with Tomato and Potato'});
+                          state.fridge=[{id:'names1',name:{zh:'鸡蛋',en:'Eggs'},qty:{metric:'2',imperial:'2'},zone:'fridge',shelf:'mid',days:4,level:4,icon:'🥚'}, {id:'names2',name:{zh:'新鲜有机甜玉米粒',en:'Organic Fresh Refrigerated Broccoli'},qty:{metric:'1',imperial:'1'},zone:'fridge',shelf:'mid',days:4,level:4,icon:'🥦'}];
+                          state.diners=[{id:'names-diner',name:{zh:'名字很长的家庭成员',en:'Alexandra Catherine Montgomery'},role:{zh:'均衡',en:'Balanced'},emoji:'👩',bg:'bg-white',active:true,favorites:[]}];
+                          state.cookSequence=null;state.todayPlan=state.recipes.slice(0,3).map(r=>({id:'p_'+r.id,recipe_id:r.id}));renderBody();
+                        }""")
+                        shots=Path('/tmp/zk-tools/shots/names');shots.mkdir(parents=True,exist_ok=True)
+                        def check(label):
+                            result=page.evaluate("""()=>{
+                              const names=state.recipes.slice(0,4).map(r=>r.title[state.lang]).concat(state.fridge.map(f=>f.name[state.lang]),state.diners.map(d=>d.name[state.lang]));
+                              const bad=[];let checked=0;
+                              for(const el of document.querySelectorAll('#app-scroll *,#sheet-content *,#focus-cook-overlay *')){
+                                if(!el.getClientRects().length||el.closest('[aria-hidden=true]'))continue;
+                                const text=el.textContent.trim();
+                                if(el.classList.contains('truncate')&&el.previousElementSibling?.tagName==='H3')continue; // Explicitly retained ingredient preview summary.
+                                if(!names.some(n=>text.includes(n))||[...el.children].some(c=>names.some(n=>c.textContent.includes(n))))continue;
+                                if(el.closest('[style*="display: none"]'))continue;
+                                checked++;const cs=getComputedStyle(el),r=document.createRange();r.selectNodeContents(el);
+                                const rects=[...r.getClientRects()],box=el.getBoundingClientRect();
+                                if(el.scrollWidth>el.clientWidth+1||cs.textOverflow==='ellipsis'||el.scrollHeight>el.clientHeight+1||rects.some(r=>r.bottom>box.bottom+1||r.right>box.right+1))bad.push({text,classes:el.className,w:[el.scrollWidth,el.clientWidth],h:[el.scrollHeight,el.clientHeight]});
+                              }
+                              for(const el of document.querySelectorAll('[data-order-wait-next],[data-order-first-text],[data-order-step] button>span.full-name')){
+                                const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let node,previous=null;
+                                while(node=walker.nextNode())for(let i=0;i<node.length;i++){
+                                  const ch=node.data[i];if(/\\s/.test(ch))continue;
+                                  const range=document.createRange();range.setStart(node,i);range.setEnd(node,i+1);const rect=range.getBoundingClientRect();
+                                  if(ch==='·'&&previous&&Math.abs(rect.top-previous.top)>2)bad.push('separator starts a line');
+                                  previous=rect;
+                                }
+                              }
+                              const tiles=[...document.querySelectorAll('[data-order-tiles]>div')].map(e=>e.getBoundingClientRect());
+                              for(const a of tiles)for(const b of tiles)if(Math.abs(a.top-b.top)<1&&Math.abs(a.height-b.height)>1)bad.push('unequal tiles');
+                              if(document.documentElement.scrollWidth>innerWidth)bad.push('page overflow');
+                              return {checked,bad};
+                            }""")
+                            if result['bad']:
+                                failures.append({'width':width,'view':label,**result});print('name geometry failure:',json.dumps(failures[-1],ensure_ascii=False),flush=True)
+                            self.assertGreater(result['checked'],0,label)
+                        def shot(name,ticket=False):
+                            if width!=390 and not(width==360 and name=='1-ticket-three'):return
+                            name=('6-ticket-360' if width==360 else name)+'.png'
+                            if ticket:
+                                style=page.add_style_tag(content='body{overflow:visible!important} #phone-shell{height:auto!important;overflow:visible!important} #app-scroll{overflow:visible!important;flex:none!important} #bottom-nav{display:none!important}')
+                                page.locator('.ticket-print').first.screenshot(path=str(shots/name));style.evaluate('(el)=>el.remove()')
+                            else:page.screenshot(path=str(shots/name))
+                        check('three dishes');shot('1-ticket-three',True)
+                        summary='先准备好所有食材再依次下锅，炖煮期间处理其他菜，按步骤完成后一起上桌。'*2
+                        page.evaluate("text=>document.querySelector('.ticket-print').insertAdjacentHTML('beforeend',sequenceSummary({source:'agent',summary:text}))",summary)
+                        summary_el=page.locator('[data-sequence-summary] p')
+                        self.assertEqual(summary_el.inner_text(),'💬 '+summary)
+                        self.assertTrue(summary_el.evaluate("el=>el.scrollHeight<=el.clientHeight+1&&getComputedStyle(el).webkitLineClamp==='none'"))
+                        page.evaluate("document.querySelector('[data-sequence-summary]').remove()")
+                        if width==390:page.locator('[data-order-first]').screenshot(path=str(shots/'3-first-action.png'))
+                        page.evaluate('state.todayPlan=state.todayPlan.slice(0,2);renderBody()');check('two dishes');shot('2-ticket-two',True)
+                        self.assertEqual(page.locator('[data-order-tiles]').evaluate('el=>getComputedStyle(el).gridTemplateColumns.split(" ").length'),2)
+                        page.evaluate("openOrderCook('step');selectOrderStep(orderSteps(orderSequence()).findIndex(a=>a.isLast))");check('serve');shot('4-serving-button')
+                        serve_button=page.locator('button[onclick^="finishOrderDish"]')
+                        self.assertGreaterEqual(serve_button.bounding_box()['height'],48)
+                        self.assertLessEqual(serve_button.bounding_box()['y']+serve_button.bounding_box()['height'],height)
+                        page.evaluate("state.cookView='overview';renderFocusCook()");check('order overview')
+                        page.evaluate("closeFocusCook();state.lang='en';renderBody()");check('English');shot('5-ticket-english',True)
+                        page.evaluate("state.lang='zh';state.todayPlan=state.recipes.slice(0,4).map(r=>({id:'p_'+r.id,recipe_id:r.id}));renderBody()");check('four dishes')
+                        self.assertEqual(page.locator('[data-order-tiles]').evaluate('el=>getComputedStyle(el).gridTemplateColumns.split(" ").length'),2)
+                        page.evaluate("document.getElementById('app-scroll').innerHTML=renderTonightMenu()");check('tonight menu rows')
+                        page.evaluate("switchTab('recipes')");check('recipes');shot('7-recipes')
+                        page.evaluate("openPlanPicker()");check('recipe picker');page.evaluate('closeSheet()')
+                        page.evaluate("switchTab('fridge')");check('fridge');shot('8-fridge')
+                        page.evaluate("openSheet('diners')");check('diners')
+                        page.evaluate("closeSheet();openFocusCook(state.recipes[0].id,'overview')");check('single cook')
+                        page.evaluate("closeFocusCook();state.lang='en';openSheet('diners')");check('English diner');page.evaluate("closeSheet();switchTab('fridge')");check('English fridge')
+                        self.assertEqual(errors,[]);page.close()
+                    browser.close()
+                    print('name geometry:',json.dumps(failures,ensure_ascii=False))
+                    self.assertEqual(failures,[])
+            finally:server.terminate();server.wait(timeout=10)
+
     def test_add_menu_visible_at_click_position(self):
         """Suggestion -> r6 -> r5 -> invalid/ready -> serve -> r2, with real HTTP."""
         with tempfile.TemporaryDirectory(prefix='simmer-add-') as home:
@@ -240,8 +343,8 @@ print(json.dumps(p))
                             page.locator(f"#sheet-content button[onclick=\"addPlan('{recipe_id}')\"]").click()
                             page.wait_for_function('!pending')
                         first_text=page.locator('[data-order-first-text]')
-                        self.assertIn('青椒炒肉丝 · 切丝腌肉',first_text.inner_text())
-                        self.assertTrue(first_text.evaluate('(el)=>el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight)+1'))
+                        self.assertIn('青椒炒肉丝 · 切丝腌肉',first_text.inner_text().replace('\u00a0',' '))
+                        self.assertTrue(first_text.evaluate('(el)=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1 && getComputedStyle(el).textOverflow!=="ellipsis"'))
                         text=page.locator('.thermal-ticket').inner_text()
                         self.assertIn('今晚整单',text);self.assertIn('18 分钟',text)
                         self.assertIn('备菜 · 开火前',text);self.assertIn('现在先做',text)
@@ -287,9 +390,9 @@ print(json.dumps(p))
                         self.assertIn('05:00',overlay.inner_text())
                         page.wait_for_timeout(250)
                         serve=overlay.locator('button[onclick="finishOrderDish(\'r4\')"]')
-                        self.assertEqual(serve.inner_text(),'📸 家常红烧豆腐 · 出锅')
+                        self.assertEqual(serve.inner_text().replace('\u00a0',' '),'📸 家常红烧豆腐 · 出锅')
                         self.assertGreaterEqual(serve.bounding_box()['height'],48)
-                        self.assertTrue(serve.locator('span').evaluate('(el)=>el.getBoundingClientRect().height <= parseFloat(getComputedStyle(el).lineHeight)+1'))
+                        self.assertTrue(serve.locator('span').evaluate('(el)=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1 && getComputedStyle(el).textOverflow!=="ellipsis"'))
                         page.screenshot(path=str(artifacts/'6-step-wait.png'))
                         self.assertGreaterEqual(overlay.locator('button[onclick="closeFocusCook()"]').bounding_box()['y'],0)
                         page.locator('button[onclick="finishOrderDish(\'r4\')"]').click();page.wait_for_function('!pending')
@@ -530,13 +633,12 @@ print(json.dumps(p,ensure_ascii=False))
                         page.locator('.ticket-print').first.screenshot(path=str(artifacts/name));style.evaluate('(el)=>el.remove()')
                     self.assertIn('正在排',page.locator('.ticket-print').first.inner_text())
                     self.assertIn('按步骤文字估排，请结合火候调整；未计灶眼数量。',page.locator('.thermal-ticket').inner_text())
-                    # Range geometry proves every character in dish · action stays
-                    # on one line, including the separator, at the real 390px width.
+                    # Dish/action callouts can wrap and must remain fully visible.
                     pairs=page.locator('[data-order-wait-next]')
                     self.assertGreater(pairs.count(),0)
                     for pair in pairs.all():
-                        self.assertIn(' · ',pair.inner_text())
-                        self.assertTrue(pair.evaluate('''el=>{const r=document.createRange();r.selectNodeContents(el);return new Set([...r.getClientRects()].map(x=>Math.round(x.top))).size===1;}'''))
+                        self.assertIn(' · ',pair.inner_text().replace('\u00a0',' '))
+                        self.assertTrue(pair.evaluate('''el=>{const r=document.createRange();r.selectNodeContents(el);return el.scrollWidth<=el.clientWidth+1 && getComputedStyle(el).textOverflow!=='ellipsis';}'''))
                     ticket_shot('2-pending.png')
                     page.wait_for_function("state.cookSequence?.state==='ready'",timeout=20000)
                     self.assertEqual(page.evaluate('tonightSequence().source'),'agent')

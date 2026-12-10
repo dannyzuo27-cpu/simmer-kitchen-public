@@ -390,11 +390,11 @@ test('order progress reflects completion and forward navigation, not direct jump
  const a=await app();a.run("state.todayPlan=['r4','r1','r3'].map(id=>({id:'p_'+id,recipe_id:id}));renderBody()");
  const ticket=a.element('app-scroll').innerHTML;
  const full=a.run("cookLabel(state.recipes.find(r=>r.id==='r3').prepList[0])");
- assert.match(ticket,/<b>青椒炒肉丝<\/b> · 切丝腌肉/);assert.ok(!ticket.includes(full));
- assert.match(ticket,/data-order-first-text[^>]*>青椒炒肉丝 · 切丝腌肉/);
+ assert.match(ticket,/<b>青椒炒肉丝<\/b>&nbsp;· 切丝腌肉/);assert.ok(!ticket.includes(full));
+ assert.match(ticket,/data-order-first-text[^>]*>青椒炒肉丝&nbsp;· 切丝腌肉/);
  a.run('openOrderCook()');assert.ok(a.element('focus-cook-overlay').innerHTML.includes(full));
  a.run('selectOrderStep(4)');let focus=a.element('focus-cook-overlay').innerHTML;
- assert.match(focus,/青椒炒肉丝 · 滑炒肉丝/);assert.match(focus,/📸 家常红烧豆腐 · 出锅/);assert.match(focus,/whitespace-nowrap/);assert.doesNotMatch(focus,/扣库存/);
+ assert.match(focus,/青椒炒肉丝&nbsp;· 滑炒肉丝/);assert.match(focus,/📸 家常红烧豆腐&nbsp;· 出锅/);assert.doesNotMatch(focus,/block truncate/);assert.doesNotMatch(focus,/扣库存/);
  a.run("state.lang='en';renderFocusCook()");assert.match(a.element('focus-cook-overlay').innerHTML,/📸 Serve /);assert.doesNotMatch(a.element('focus-cook-overlay').innerHTML,/Update stock/);
  a.run("state.lang='zh'");assert.equal(a.run("orderStepText(tonightSequence(),{...orderSteps(tonightSequence())[0],steps:[{title:{zh:'切丝'}},{title:{zh:'腌肉'}}]},true)"),'切丝、腌肉');
  assert.equal(a.run("orderStepText(tonightSequence(),{...orderSteps(tonightSequence())[0],steps:[{title:{zh:''}}]},true)"),full);
@@ -436,4 +436,35 @@ test('failed replan has human bilingual copy regardless of raw API error',async(
  for(const [lang,text] of [['zh','重排失败，请稍后重试。'],['en','Could not replan. Please try again.']]){
  a.run(`state.lang='${lang}'`);await a.run('regenerateSequence()');assert.ok(a.element('toast-slot').innerHTML.includes(text));
  }
+});
+
+
+test('recognizable names and sequence summary render completely without truncation',async()=>{
+ const a=await app();
+ a.run("state.recipes[0].title={zh:'番茄土豆炖牛腩',en:'Braised Beef Brisket with Tomato and Potato'};state.todayPlan=state.recipes.slice(0,2).map(r=>({id:'p_'+r.id,recipe_id:r.id}));renderBody()");
+ const ticket=a.element('app-scroll').innerHTML;
+ assert.match(ticket,/grid-cols-2[^>]*data-order-tiles/);
+ assert.match(ticket,/番茄土豆炖牛腩/);
+ assert.match(ticket,/data-order-first-text[^>]*class="[^"]*full-name/);
+ assert.doesNotMatch(ticket.match(/data-order-first-text[^>]*>/)[0],/truncate|text-ellipsis|line-clamp/);
+ a.run("openOrderCook('step');selectOrderStep(orderSteps(orderSequence()).findIndex(a=>a.isLast))");
+ const serving=a.element('focus-cook-overlay').innerHTML.match(/<button onclick="finishOrderDish[\s\S]*?<\/button>/)[0];assert.doesNotMatch(serving,/truncate|text-ellipsis|line-clamp|overflow-hidden|whitespace-nowrap/);
+ for(const match of ticket.matchAll(/<[^>]+(?:data-order-first-text|data-full-name)[^>]*>/g))assert.doesNotMatch(match[0],/truncate|text-ellipsis|line-clamp/);
+ // Each original clipping site is checked, including views outside the ticket.
+ for(const expression of ['item.name[state.lang]','p.title[state.lang]','d.name[state.lang]',"assetImage(r, 'dish')} ${r.title[state.lang]",'orderName(seq,d.recipeId)']){
+  const lines=html.split('\n').filter(line=>line.includes(expression)&&line.includes('class='));
+  assert.ok(lines.length,expression);for(const line of lines)assert.doesNotMatch(line,/truncate|text-ellipsis|line-clamp/,expression);
+ }
+ const name='新鲜有机甜玉米粒';
+ a.run(`state.fridge=[{id:'food',name:{zh:'${name}',en:'Organic Sweet Corn Kernels'},qty:{metric:'1',imperial:'1'},zone:'fridge',days:4,level:4}];state.polaroids=[{title:{zh:'番茄土豆炖牛腩',en:'Braised Beef Brisket with Tomato and Potato'},note:'',emoji:'🍲',rot:'',day:'Fri'}];state.diners=[{id:'person',name:{zh:'名字很长的家庭成员',en:'Alexandra Montgomery'},role:{zh:'均衡',en:'Balanced'},favorites:[],emoji:'👩',bg:'bg-white',active:true}];`);
+ function fullName(output,name){
+  const tags=[...output.matchAll(/<[^>]*class="([^"]*)"[^>]*>([^<]*)(?=<)/g)].filter(m=>m[2].includes(name));
+  assert.ok(tags.length,`rendered name: ${name}`);
+  for(const tag of tags)assert.doesNotMatch(tag[1],/truncate|text-ellipsis|line-clamp/);
+ }
+ fullName(a.run('renderToday()'),name);fullName(a.run('renderToday()'),'番茄土豆炖牛腩');fullName(a.run('buildFridgeListHtml()'),name);
+ a.run("openSheet('diners')");fullName(a.element('sheet-content').innerHTML,'名字很长的家庭成员');
+ a.run("openFocusCook(state.recipes[0].id,'overview')");assert.ok(a.element('focus-cook-overlay').innerHTML.includes('番茄土豆炖牛腩'));assert.match(a.element('focus-cook-overlay').innerHTML,/class="full-name text-xs font-bold/);
+ assert.doesNotMatch(a.run("sequenceSummary({source:'agent',summary:'完整说明'.repeat(15)})"),/line-clamp/);
+ a.run("state.todayPlan.push({id:'p3',recipe_id:state.recipes[2].id});renderBody()");assert.match(a.element('app-scroll').innerHTML,/grid-cols-3[^>]*data-order-tiles/);
 });
