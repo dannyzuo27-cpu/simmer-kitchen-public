@@ -385,3 +385,17 @@ test('order progress reflects completion and forward navigation, not direct jump
  assert.doesNotMatch(progress(),/bg-\[#1E2022\]/);
  a.run('selectOrderStep(0);moveOrderAction(1)');assert.equal(a.run("state.orderPrepChecked['r3:0']"),true);assert.match(progress(),/bg-\[#1E2022\]/);
 });
+
+ test('compact ticket prep titles preserve full overview text and short serving labels',async()=>{
+ const a=await app();a.run("state.todayPlan=['r4','r1','r3'].map(id=>({id:'p_'+id,recipe_id:id}));renderBody()");
+ const ticket=a.element('app-scroll').innerHTML;
+ const full=a.run("cookLabel(state.recipes.find(r=>r.id==='r3').prepList[0])");
+ assert.match(ticket,/<b>青椒炒肉丝<\/b> · 切丝腌肉/);assert.ok(!ticket.includes(full));
+ assert.match(ticket,/data-order-first-text[^>]*>青椒炒肉丝 · 切丝腌肉/);
+ a.run('openOrderCook()');assert.ok(a.element('focus-cook-overlay').innerHTML.includes(full));
+ a.run('selectOrderStep(4)');let focus=a.element('focus-cook-overlay').innerHTML;
+ assert.match(focus,/青椒炒肉丝 · 滑炒肉丝/);assert.match(focus,/📸 家常红烧豆腐 · 出锅/);assert.match(focus,/whitespace-nowrap/);assert.doesNotMatch(focus,/扣库存/);
+ a.run("state.lang='en';renderFocusCook()");assert.match(a.element('focus-cook-overlay').innerHTML,/📸 Serve /);assert.doesNotMatch(a.element('focus-cook-overlay').innerHTML,/Update stock/);
+ a.run("state.lang='zh'");assert.equal(a.run("orderStepText(tonightSequence(),{...orderSteps(tonightSequence())[0],steps:[{title:{zh:'切丝'}},{title:{zh:'腌肉'}}]},true)"),'切丝、腌肉');
+ assert.equal(a.run("orderStepText(tonightSequence(),{...orderSteps(tonightSequence())[0],steps:[{title:{zh:''}}]},true)"),full);
+ });

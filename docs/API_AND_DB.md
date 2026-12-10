@@ -597,3 +597,9 @@ Presentation indexes map to original cooking action indexes; settlement payloads
 open-order snapshots and scheduling rules are unchanged. Counts reflect actual
 recipe actions rather than an illustrative fixed step count. Checklist checkmarks
 are browser-only and never settle a dish or deduct stock.
+
+Home ticket prep rows and the first-action card use available prep step titles
+(joined by locale), falling back to prepList when titles are absent. Overview
+and step previews retain full prepList instructions. Dish/action pairs use ` · `.
+First-action text and serving button labels truncate on one line; serving labels
+are `📸 菜名 · 出锅` / `📸 Serve dish name`, with no settlement behavior change.
