@@ -19,6 +19,18 @@ async function app(profile = {}) {
  const ctx=vm.createContext(context);vm.runInContext(fs.readFileSync(root+'public/festival-clock.js','utf8'),ctx);vm.runInContext(source,ctx);ctx.ingredientEmojiRules=JSON.parse(fs.readFileSync(root+'../pack-1-agent-orchestration/schema/ingredient-emojis.json','utf8'));ctx.starterRecipeEmojis=Object.fromEntries(JSON.parse(fs.readFileSync(root+'../pack-1-agent-orchestration/schema/starter_recipes.json','utf8')).map(r=>[r.id,r.emoji]));ctx.recipeEmojiRules=JSON.parse(fs.readFileSync(root+'../pack-1-agent-orchestration/schema/recipe-emojis.json','utf8'));vm.runInContext(fs.readFileSync(root+'public/ingredient-emoji.js','utf8'),ctx);ctx.basicSeasoningRules=JSON.parse(fs.readFileSync(root+'../pack-1-agent-orchestration/schema/basic-seasonings.json','utf8'));vm.runInContext(fs.readFileSync(root+'public/basic-seasonings.js','utf8'),ctx);ctx.dietaryRules=JSON.parse(fs.readFileSync(root+'../pack-1-agent-orchestration/schema/dietary-rules.json','utf8'));vm.runInContext(fs.readFileSync(root+'public/dietary-check.js','utf8'),ctx);vm.runInContext(wiring,ctx);await tick();
  return {ctx,element,requests,fail:()=>{fail=true;},run:code=>vm.runInContext(code,ctx)};
 }
+// Valid agent fixture for legacy presentation/settlement tests. Production still
+// validates and applies it; rule output alone must never expose a home checklist.
+function readyOrder(a) {
+ a.run(`{
+ const base=buildCookSequence(state.todayPlan.map(p=>({planId:p.id,recipe:state.recipes.find(r=>r.id===p.recipe_id)})));
+ const payload={v:1,totalMinutes:base.totalMinutes,summary:null,
+ dishes:base.dishes.map(d=>({dish:d.planId,start:d.startAt,finish:d.finishAt,canWait:d.canWait})),
+ steps:[...base.prep.map(p=>({dish:p.planId,prep:p.steps.map((_,i)=>i),minutes:p.minutes})),...base.actions.map(x=>({dish:x.planId,step:x.stepIndex,at:base.dishes.find(d=>d.planId===x.planId).startAt,minutes:x.minutes,handsOff:x.kind==='hands-off'}))]};
+ state.cookSequence={state:'ready',matches:true,payload};renderBody();
+ }`);
+ assert.equal(a.run('tonightSequence().source'),'agent');
+}
 test('approved CSS and complete SVG navigation preserved',()=>{
  assert.equal(html.match(/<style>[\s\S]*?<\/style>/)[0],master.match(/<style>[\s\S]*?<\/style>/)[0]);
  assert.equal(html.split('    function renderBottomNav()')[1].split('    function renderToday()')[0],master.split('    function renderBottomNav()')[1].split('    function renderToday()')[0]);
@@ -315,7 +327,7 @@ test('order sequence acceptance r4 r1 r3 is deterministic across languages',asyn
 test('tonight order ticket replaces recommendation for two schedulable dishes',async()=>{
  const a=await app();a.run("state.todayPlan=['r4','r1','r3'].map(id=>({id:'p_'+id,recipe_id:id}));renderBody()");
  const ticket=a.element('app-scroll').innerHTML;
- assert.match(ticket,/今晚整单/);assert.match(ticket,/备菜 · 开火前/);assert.match(ticket,/现在先做/);assert.match(ticket,/openOrderCook/);assert.doesNotMatch(ticket,/shuffleDinner\(\)/);
+ assert.match(ticket,/今晚整单/);assert.match(ticket,/data-order-planning="pending"/);assert.doesNotMatch(ticket,/data-order-step|openOrderCook/);assert.doesNotMatch(ticket,/shuffleDinner\(\)/);
  a.run("state.todayPlan.length=1;renderBody()");assert.match(a.element('app-scroll').innerHTML,/shuffleDinner\(\)/);
  a.run("state.courseMode='dessert';state.recipes=state.recipes.filter(r=>r.category==='main');state.todayPlan=['r4','r1'].map(id=>({id:'p_'+id,recipe_id:id}));renderBody()");assert.match(a.element('app-scroll').innerHTML,/今晚整单/);
 });
@@ -364,6 +376,7 @@ test('failed order settlement preserves state and single dish settlement include
 
 test('numbered ticket and shared overview expose every real step and direct entry',async()=>{
  const a=await app();a.run("state.todayPlan=['r4','r1','r3'].map(id=>({id:'p_'+id,recipe_id:id}));renderBody()");
+ readyOrder(a);
  const ticket=a.element('app-scroll').innerHTML;
  assert.match(ticket,/3 道菜 · 9 步/);assert.match(ticket,/现在先做/);assert.match(ticket,/第 8 分钟下锅/);
  assert.equal((ticket.match(/现在下锅/g)||[]).length,2);
@@ -388,6 +401,7 @@ test('order progress reflects completion and forward navigation, not direct jump
 
  test('compact ticket prep titles preserve full overview text and short serving labels',async()=>{
  const a=await app();a.run("state.todayPlan=['r4','r1','r3'].map(id=>({id:'p_'+id,recipe_id:id}));renderBody()");
+ readyOrder(a);
  const ticket=a.element('app-scroll').innerHTML;
  const full=a.run("cookLabel(state.recipes.find(r=>r.id==='r3').prepList[0])");
  assert.match(ticket,/<b>青椒炒肉丝<\/b>&nbsp;· 切丝腌肉/);assert.ok(!ticket.includes(full));
@@ -418,10 +432,10 @@ test('agent order adapter, safe fallback, text boundary and silent replan',async
  a.run("openOrderCook('step')");assert.match(a.element('focus-cook-overlay').innerHTML,/data-order-note/);assert.doesNotMatch(a.element('focus-cook-overlay').innerHTML,/<img src=x/);
  a.run("state.cookView='overview';renderFocusCook()");assert.match(a.element('focus-cook-overlay').innerHTML,/data-order-note/);
  for(const state of ['pending','failed']){
-   a.run(`state.cookSequence.state='${state}';renderBody()`);assert.match(a.element('app-scroll').innerHTML,/按步骤文字估排，请结合火候调整；未计灶眼数量。/);assert.equal(a.run('tonightSequence().source'),undefined);assert.match(a.element('app-scroll').innerHTML,new RegExp(state==='pending'?'正在排':'没排出来'));
+   a.run(`state.cookSequence.state='${state}';renderBody()`);assert.doesNotMatch(a.element('app-scroll').innerHTML,/data-order-step|按步骤文字估排/);assert.equal(a.run('tonightSequence().source'),undefined);assert.match(a.element('app-scroll').innerHTML,new RegExp(state==='pending'?'正在排':'没排出来'));
  }
- a.run("state.cookSequence.state='ready';state.cookSequence.matches=false;renderBody()");assert.equal(a.run('tonightSequence().source'),undefined);assert.match(a.element('app-scroll').innerHTML,/按步骤文字估排/);
- a.run("state.lang='en';renderBody()");assert.match(a.element('app-scroll').innerHTML,/Estimated from instructions; adjust to doneness and available burners\./);a.run("state.lang='zh'");
+ a.run("state.cookSequence.state='ready';state.cookSequence.matches=false;renderBody()");assert.equal(a.run('tonightSequence().source'),undefined);assert.doesNotMatch(a.element('app-scroll').innerHTML,/data-order-step|按步骤文字估排/);
+ a.run("state.lang='en';renderBody()");assert.doesNotMatch(a.element('app-scroll').innerHTML,/data-order-step|Estimated from instructions/);a.run("state.lang='zh'");
  for(const bad of [null,{},[],{v:1,steps:[{}],dishes:[]},{v:1,totalMinutes:40,summary:[],steps:[],dishes:[]}]){
    a.run(`state.cookSequence={state:'ready',matches:true,payload:${JSON.stringify(bad)}};renderBody()`);assert.equal(a.run('tonightSequence().source'),undefined);
  }
@@ -442,6 +456,7 @@ test('failed replan has human bilingual copy regardless of raw API error',async(
 test('recognizable names and sequence summary render completely without truncation',async()=>{
  const a=await app();
  a.run("state.recipes[0].title={zh:'番茄土豆炖牛腩',en:'Braised Beef Brisket with Tomato and Potato'};state.todayPlan=state.recipes.slice(0,2).map(r=>({id:'p_'+r.id,recipe_id:r.id}));renderBody()");
+ readyOrder(a);
  const ticket=a.element('app-scroll').innerHTML;
  assert.match(ticket,/grid-cols-2[^>]*data-order-tiles/);
  assert.match(ticket,/番茄土豆炖牛腩/);
@@ -484,4 +499,32 @@ test('grouped agent steps display prep first and stable cooking time order',asyn
  assert.deepEqual(Array.from(a.run('seq.actions.map(a=>a.atMinute)')),[3,19,23,23]);
  assert.deepEqual(Array.from(a.run('orderSteps(seq).map(a=>a.planId+":"+(a.isPrep?"prep":a.stepIndex))')),['p0:prep','p1:prep','p0:1','p1:1','p0:2','p1:2']);
  assert.deepEqual(Array.from(a.run('orderSteps(seq).filter(a=>!a.isPrep).map(a=>orderPhase(seq,a).name+orderPhase(seq,a).time)')),['开火第 3 分钟','第 19 分钟','第 23 分钟','第 23 分钟']);
+});
+
+
+test('home ticket never exposes rule steps while waiting or after unusable agent output',async()=>{
+ const a=await app();a.run("state.todayPlan=['r4','r1','r3'].map(id=>({id:'p_'+id,recipe_id:id}))");
+ const records=[null,{state:'pending',matches:true},{state:'ready',matches:false},{state:'failed',matches:false},{state:'failed',matches:true},{state:'ready',matches:true,payload:null},{state:'ready',matches:true,payload:{v:1,totalMinutes:20,summary:null,dishes:[],steps:[]}}];
+ for(const lang of ['zh','en'])for(const record of records){
+   a.run(`state.lang='${lang}';state.cookSequence=${JSON.stringify(record)};renderBody()`);
+   const ticket=a.run('renderOrderTicket(tonightSequence())');
+   const failed=record?.matches&&['failed','ready'].includes(record.state);
+   assert.match(ticket,failed?/data-order-planning="failed"/:/data-order-planning="pending"/);
+   assert.doesNotMatch(ticket,/data-order-step|data-order-first|data-order-serving|openOrderCook|openOrderStep|现在先做|开始跟做|DO THIS FIRST|Start cooking|默认顺序|default order|按步骤文字估排|Estimated from instructions|现在下锅|第 \d+ 分钟下锅|Start now|Start at minute|text-3xl|\d+ 分钟|\d+ min/);
+   assert.match(ticket,/3 (道菜|dishes)/);assert.equal((ticket.match(/onclick="removePlan/g)||[]).length,3);
+   assert.match(ticket,/openPlanPicker/);assert.match(ticket,/addMissingToShop/);
+   if(failed){assert.match(ticket,lang==='zh'?/小咕噜这次没排出来。/:/Simmer could not plan this time\./);assert.match(ticket,lang==='zh'?/↻ 让小咕噜重排/:/↻ Ask Simmer to replan/);assert.match(ticket,lang==='zh'?/再试一次通常就能排出来。/:/Trying again usually works\./);assert.match(ticket,/min-h-12/);}
+   else {assert.match(ticket,lang==='zh'?/小咕噜正在排今晚的顺序…/:/Simmer is planning tonight&#39;s order…|Simmer is planning tonight's order…/);assert.match(ticket,lang==='zh'?/通常要二三十秒，排好了会自动出现在这里。/:/Usually about half a minute\. It appears here automatically\./);assert.match(ticket,/animate-pulse/);}
+ }
+});
+
+
+test('matching ready orders with missing dish or step references show retry only',async()=>{
+ const a=await app();a.run("state.todayPlan=['r4','r1','r3'].map(id=>({id:'p_'+id,recipe_id:id}))");
+ for(const mutation of ["state.cookSequence.payload.steps[0].prep=[999]","state.cookSequence.payload.steps[0].dish='missing-plan'","state.cookSequence.payload.steps.pop()"]){
+   readyOrder(a);a.run(mutation+';renderBody()');
+   const ticket=a.run('renderOrderTicket(tonightSequence())');
+   assert.match(ticket,/data-order-planning="failed"/);assert.match(ticket,/data-sequence-source="failed"/);
+   assert.doesNotMatch(ticket,/data-order-step|openOrderCook|默认顺序|按步骤文字估排/);
+ }
 });

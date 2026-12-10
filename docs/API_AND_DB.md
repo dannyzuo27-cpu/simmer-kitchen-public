@@ -639,10 +639,10 @@ prior output and validation problems. Failed state stores only
 `timeout|no_json|invalid|cli` and polling does not retry it. Signature changes
 discard in-flight results and enqueue the current menu. Startup clears abandoned
 pending rows. Ready/matching payloads adapt into the existing frontend sequence;
-all other states and malformed payloads use the rule fallback. Open cooking
+all other states and malformed payloads retain the rule data skeleton internally. Home whole-order tickets (two or more usable dishes) expose steps, durations, serving rows and the cooking entry only for an applied agent order. Missing, pending and stale records show a waiting card; matching failed or unusable ready records show a retry card. Neither card exposes rule steps or a default-order entry. Open cooking
 orders retain their original recipes and settlement plan IDs; focus aligns by
 plan and original step when a replacement order arrives. Model text is escaped
-at the normal rendering boundary. Replanning and polling succeed silently. Failed replan requests show localized retry copy, never raw API errors. Agent-applied tickets say `顺序由小咕噜排的，请结合火候调整。` / `Arranged by Simmer; adjust to your own stove.`; rule fallbacks retain their instruction-estimate footnote. Hands-off callouts wrap in full, with a nonbreaking space keeping the separator after the dish name.
+at the normal rendering boundary. Replanning and polling succeed silently. Failed replan requests show localized retry copy, never raw API errors. Agent-applied tickets say `顺序由小咕噜排的，请结合火候调整。` / `Arranged by Simmer; adjust to your own stove.`; waiting/retry tickets have no instruction-estimate footnote. Hands-off callouts wrap in full, with a nonbreaking space keeping the separator after the dish name.
 
 Snapshot adds `cook_order` after `today_plan`: non-ready `{state}` (failed also
 reason), or `{state:"ready",total,summary,steps:[numbered title references]}`

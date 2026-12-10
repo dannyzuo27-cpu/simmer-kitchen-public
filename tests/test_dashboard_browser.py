@@ -24,6 +24,15 @@ def offline_hermes(home):
     fake.chmod(0o700)
     return str(fake)
 
+
+READY_ORDER_JS="""()=>{
+ const base=buildCookSequence(state.todayPlan.map(p=>({planId:p.id,recipe:state.recipes.find(r=>r.id===p.recipe_id)})));
+ state.cookSequence={state:'ready',matches:true,payload:{v:1,totalMinutes:base.totalMinutes,summary:null,
+ dishes:base.dishes.map(d=>({dish:d.planId,start:d.startAt,finish:d.finishAt,canWait:d.canWait})),
+ steps:[...base.prep.map(p=>({dish:p.planId,prep:p.steps.map((_,i)=>i),minutes:p.minutes})),...base.actions.map(x=>({dish:x.planId,step:x.stepIndex,at:base.dishes.find(d=>d.planId===x.planId).startAt,minutes:x.minutes,handsOff:x.kind==='hands-off'}))]}};
+ renderBody();
+}"""
+
 @unittest.skipUnless(sync_playwright, 'Playwright is required for browser verification')
 class DashboardBrowserTests(unittest.TestCase):
     def test_names_wrap_without_clipping_at_mobile_widths(self):
@@ -98,15 +107,17 @@ class DashboardBrowserTests(unittest.TestCase):
                                 style=page.add_style_tag(content='body{overflow:visible!important} #phone-shell{height:auto!important;overflow:visible!important} #app-scroll{overflow:visible!important;flex:none!important} #bottom-nav{display:none!important}')
                                 page.locator('.ticket-print').first.screenshot(path=str(shots/name));style.evaluate('(el)=>el.remove()')
                             else:page.screenshot(path=str(shots/name))
+                        page.evaluate(READY_ORDER_JS)
+                        self.assertEqual(page.evaluate('tonightSequence().source'),'agent')
                         check('three dishes');shot('1-ticket-three',True)
                         summary='先准备好所有食材再依次下锅，炖煮期间处理其他菜，按步骤完成后一起上桌。'*2
-                        page.evaluate("text=>document.querySelector('.ticket-print').insertAdjacentHTML('beforeend',sequenceSummary({source:'agent',summary:text}))",summary)
+                        page.evaluate("text=>{state.cookSequence.payload.summary=text;renderBody()}",summary)
                         summary_el=page.locator('[data-sequence-summary] p')
                         self.assertEqual(summary_el.inner_text(),'💬 '+summary)
                         self.assertTrue(summary_el.evaluate("el=>el.scrollHeight<=el.clientHeight+1&&getComputedStyle(el).webkitLineClamp==='none'"))
                         page.evaluate("document.querySelector('[data-sequence-summary]').remove()")
                         if width==390:page.locator('[data-order-first]').screenshot(path=str(shots/'3-first-action.png'))
-                        page.evaluate('state.todayPlan=state.todayPlan.slice(0,2);renderBody()');check('two dishes');shot('2-ticket-two',True)
+                        page.evaluate('state.todayPlan=state.todayPlan.slice(0,2)');page.evaluate(READY_ORDER_JS);check('two dishes');shot('2-ticket-two',True)
                         self.assertEqual(page.locator('[data-order-tiles]').evaluate('el=>getComputedStyle(el).gridTemplateColumns.split(" ").length'),2)
                         page.evaluate("openOrderCook('step');selectOrderStep(orderSteps(orderSequence()).findIndex(a=>a.isLast))");check('serve');shot('4-serving-button')
                         serve_button=page.locator('button[onclick^="finishOrderDish"]')
@@ -342,6 +353,13 @@ print(json.dumps(p))
                             page.get_by_role('button',name='+ 从菜谱本加菜',exact=True).click()
                             page.locator(f"#sheet-content button[onclick=\"addPlan('{recipe_id}')\"]").click()
                             page.wait_for_function('!pending')
+                        page.wait_for_function("state.cookSequence?.state==='failed'",timeout=15000)
+                        # Persist a validated ready fixture in this isolated household so
+                        # normal polling and settlement exercise the real snapshot path.
+                        page.evaluate(READY_ORDER_JS)
+                        result=subprocess.run(['python3','pack-1-agent-orchestration/tools/kitchen_db.py','sequence','set','-'],input=json.dumps({'payload':page.evaluate('state.cookSequence.payload')}),env=env,cwd=ROOT,capture_output=True,text=True)
+                        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+                        page.evaluate('hydrate()');page.wait_for_function("tonightSequence().source==='agent'")
                         first_text=page.locator('[data-order-first-text]')
                         self.assertIn('青椒炒肉丝 · 切丝腌肉',first_text.inner_text().replace('\u00a0',' '))
                         self.assertTrue(first_text.evaluate('(el)=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1 && getComputedStyle(el).textOverflow!=="ellipsis"'))
@@ -635,8 +653,10 @@ print(json.dumps(p))
 import sys,json,os,time
 from pathlib import Path
 h=Path(os.environ['KITCHEN_AGENT_HOME']);prompt=sys.stdin.read();mode=(h/'mode').read_text()
-if mode=='failed':print('{"v":2}');sys.exit()
-time.sleep(6)
+if mode=='failed':
+ with (h/'failed-attempts').open('a') as f:f.write('invalid\\n')
+ print('{"v":2}');sys.exit()
+time.sleep(10)
 dishes=json.loads(prompt.split('数据：',1)[1].split('\\n上次的 JSON：')[0])['dishes']
 p={'v':1,'totalMinutes':18,'summary':'豆腐先炖，空当炒肉丝，番茄炒蛋最后下锅。','steps':[],'dishes':[]}
 for d in dishes:
@@ -644,6 +664,7 @@ for d in dishes:
 for d in dishes:
  p['dishes'].append({'dish':d['planId'],'start':0,'finish':18,'canWait':True})
  for s in d['steps'][1:]:p['steps'].append({'dish':d['planId'],'step':s['i'],'at':s['i']-1,'handsOff':d['title']['zh']=='家常红烧豆腐','note':'留意火候，准备装盘'})
+if mode=='badref':p['steps'][0]['prep']=[999]
 print(json.dumps(p,ensure_ascii=False))
 ''');fake.chmod(0o700);(h/'mode').write_text('ready')
             with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
@@ -663,27 +684,35 @@ print(json.dumps(p,ensure_ascii=False))
                     # Observe DOM writes before any page script runs; no callable return
                     # from evaluate can accidentally invoke showToast(null).
                     page.add_init_script('''window.__toasts=[];new MutationObserver(ms=>{for(const m of ms){if(m.target.id==='toast-slot'&&m.addedNodes.length)window.__toasts.push([...m.addedNodes].map(n=>n.textContent).join(''));}}).observe(document,{subtree:true,childList:true});''')
-                    for recipe in ['r4','r1','r3']:
-                        self.assertEqual(page.request.post(url+'/api/plan',data={'recipe_id':recipe}).status,201)
                     # Optional acceptance input: actual instance-served HTML, against
                     # this isolated server and its fingerprinted scripts.
                     served=os.environ.get('SIMMER_ACCEPTANCE_HTML')
                     if served:
                         page.route(url+'/',lambda route:route.fulfill(status=200,content_type='text/html; charset=utf-8',body=Path(served).read_bytes()))
                     page.goto(url,wait_until='networkidle');page.wait_for_function('ready')
-                    artifacts=Path('/tmp/zk-tools/shots/agent2');artifacts.mkdir(parents=True,exist_ok=True)
+                    # Start the ten-second observation after navigation, so CDN or
+                    # browser startup cannot consume the fake planner's sleep.
+                    for recipe in ['r4','r1','r3']:
+                        self.assertEqual(page.request.post(url+'/api/plan',data={'recipe_id':recipe}).status,201)
+                    page.evaluate('hydrate()');page.wait_for_function('state.todayPlan.length===3')
+                    artifacts=Path('/tmp/zk-tools/shots/waiting');artifacts.mkdir(parents=True,exist_ok=True)
                     def ticket_shot(name):
                         style=page.add_style_tag(content='body{overflow:visible!important} #phone-shell{height:auto!important;overflow:visible!important} #app-scroll{overflow:visible!important;flex:none!important} #bottom-nav{display:none!important}')
                         page.locator('.ticket-print').first.screenshot(path=str(artifacts/name));style.evaluate('(el)=>el.remove()')
                     self.assertIn('正在排',page.locator('.ticket-print').first.inner_text())
-                    self.assertIn('按步骤文字估排，请结合火候调整；未计灶眼数量。',page.locator('.thermal-ticket').inner_text())
-                    # Dish/action callouts can wrap and must remain fully visible.
-                    pairs=page.locator('[data-order-wait-next]')
-                    self.assertGreater(pairs.count(),0)
-                    for pair in pairs.all():
-                        self.assertIn(' · ',pair.inner_text().replace('\u00a0',' '))
-                        self.assertTrue(pair.evaluate('''el=>{const r=document.createRange();r.selectNodeContents(el);return el.scrollWidth<=el.clientWidth+1 && getComputedStyle(el).textOverflow!=='ellipsis';}'''))
-                    ticket_shot('2-pending.png')
+                    hidden_checks=[]
+                    def hidden_steps():
+                        ticket=page.locator('.ticket-print').first
+                        self.assertEqual(ticket.locator('[data-order-step],[data-order-first],[data-order-serving]').count(),0)
+                        self.assertNotIn('开始跟做',ticket.inner_text());self.assertNotIn('默认顺序',ticket.inner_text())
+                        self.assertNotIn('现在下锅',ticket.inner_text());self.assertNotIn('按步骤文字估排',ticket.inner_text())
+                        hidden_checks.append(ticket.locator('[data-order-step]').count())
+                    self.assertEqual(page.locator('[data-order-planning="pending"]').count(),1)
+                    for _ in range(10):
+                        hidden_steps();page.wait_for_timeout(1000)
+                    page.locator('.ticket-print').first.evaluate('(el)=>el.scrollIntoView({block:"start"})')
+                    page.screenshot(path=str(artifacts/'1-waiting-first-screen.png'))
+                    ticket_shot('2-waiting-whole-ticket.png')
                     page.wait_for_function("state.cookSequence?.state==='ready'",timeout=20000)
                     self.assertEqual(page.evaluate('tonightSequence().source'),'agent')
                     self.assertEqual(page.evaluate('tonightSequence().dishes.map(d=>d.recipeId)'),['r4','r1','r3'])
@@ -692,18 +721,31 @@ print(json.dumps(p,ensure_ascii=False))
                     page.evaluate("state.lang='en';renderBody()")
                     self.assertIn('Arranged by Simmer; adjust to your own stove.',page.locator('.thermal-ticket').inner_text())
                     page.evaluate("state.lang='zh';renderBody()")
-                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'),390);ticket_shot('1-ready-ticket.png')
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'),390);ticket_shot('4-ready.png')
                     page.evaluate("openOrderCook('overview')");page.screenshot(path=str(artifacts/'4-overview.png'))
                     page.evaluate('selectOrderStep(0)');self.assertIn('先把锅具摆好',page.locator('#focus-cook-overlay').inner_text());page.screenshot(path=str(artifacts/'5-step-note.png'))
                     page.evaluate('closeFocusCook()');(h/'mode').write_text('failed')
                     page.wait_for_timeout(2700);toast=page.locator('#toast-slot').inner_text()
                     page.locator('button[onclick="regenerateSequence()"]').click();page.wait_for_function('!pending')
                     self.assertEqual(len(requests),1);self.assertEqual(page.locator('#toast-slot').inner_text(),toast)
-                    page.wait_for_function("state.cookSequence?.state==='failed'",timeout=15000);ticket_shot('3-failed.png')
-                    (h/'mode').write_text('ready');page.evaluate('regenerateSequence()');page.wait_for_function("state.cookSequence?.state==='ready'",timeout=15000)
+                    page.wait_for_function("state.cookSequence?.state==='failed'",timeout=15000);hidden_steps();ticket_shot('3-failed.png')
+                    self.assertIn('再试一次通常就能排出来。',page.locator('[data-order-planning]').inner_text())
+                    self.assertGreaterEqual(page.locator('[data-order-planning] button').bounding_box()['height'],44)
+                    self.assertEqual((h/'failed-attempts').read_text().splitlines(),['invalid','invalid'])
+                    (h/'mode').write_text('badref');page.locator('[data-order-planning] button').click()
+                    page.wait_for_function("state.cookSequence?.state==='pending'");hidden_steps()
+                    page.wait_for_function("state.cookSequence?.state==='failed'",timeout=35000);hidden_steps()
+                    self.assertEqual(page.locator('[data-order-planning="failed"]').count(),1)
+                    (h/'mode').write_text('ready');page.locator('[data-order-planning] button').click()
+                    page.wait_for_function("state.cookSequence?.state==='pending'");hidden_steps()
+                    page.wait_for_function("state.cookSequence?.state==='ready'",timeout=20000)
+                    # A ready record with unusable step references must never reveal rules.
+                    page.evaluate("state.cookSequence.payload.steps[0].prep=[999];renderBody()")
+                    hidden_steps();self.assertEqual(page.locator('[data-order-planning="failed"]').count(),1)
+                    page.evaluate('hydrate()');page.wait_for_function("tonightSequence().source==='agent'")
                     self.assertEqual(page.evaluate('window.__toasts'),[])
                     self.assertEqual(errors,[])
-                    print('order acceptance:',json.dumps({'served_html':bool(served),'success_toasts':page.evaluate('window.__toasts'),'page_errors':errors,'viewport':[390,844],'scale':2}))
+                    print('order acceptance:',json.dumps({'served_html':bool(served),'hidden_step_checks':hidden_checks,'ready_steps':page.locator('.ticket-print [data-order-step]').count(),'invalid_attempts':len((h/'failed-attempts').read_text().splitlines()),'bad_reference_hermes':'failed_without_steps','unusable_ready':'retry_without_steps','success_toasts':page.evaluate('window.__toasts'),'page_errors':errors,'viewport':[390,844],'scale':2}))
                     # A failed HTTP replan request gets human copy in either language,
                     # even when the service supplies a non-string error.
                     failure={'error':None}
