@@ -648,3 +648,6 @@ new variables: existing KITCHEN_AGENT_HOME, KITCHEN_PYTHON and KITCHEN_HERMES ap
 加菜成功后看板定位并短暂高亮今晚出单中的对应菜卡；仅在菜卡已渲染后提示成功。保存成功但刷新或显示失败会明确提示已保存及显示失败，避免重复加菜。
 
 同日同菜仅对未结算的出单幂等；已出锅后再次加菜会创建新的未结算行，保留原出单和 meal_log_id。HTTP 与 Python meal plan 使用相同规则。
+
+解冻是按需操作：首页冷冻抽屉仅预览库存；冰箱页冷冻标题旁有「📌 安排解冻 / 📌 Thaw overnight」（仅在有 level>0 冷冻库存时显示）。thaw 弹层逐食材使用 POST /api/notes（days:1）和 DELETE /api/notes/:id。便签保持 `🧊 睡前把冷冻室的「食材」挪到冷藏慢解冻`，首页冰箱门照常展示。旧 toggleThaw 保留用于部署兼容。
+排序提示词包含当前 level>0 的 frozenIngredients，要求在用到冷冻食材的备菜 note 中提醒解冻（最多30字）。cook_sequence_attempt 的 invalid 日志新增 problemCount 和 problemCodes（固定验证问题短码，未识别为 validation_unknown），不记录提示词、模型原文、菜名或家庭文本。校验底线及重试次数不变。

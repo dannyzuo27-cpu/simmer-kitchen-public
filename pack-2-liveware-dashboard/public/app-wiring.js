@@ -28,7 +28,7 @@ let rendering = 0;
 for (const name of ['renderHeader','renderToday','renderFridge','renderRecipes','renderShop','buildFridgeListHtml','buildFridgeNotesHtml','buildRecipeListHtml','renderFocusCook','selectOrderStep','selectOrderAction','moveOrderAction','toggleOrderPrep','applyFestivalChrome','openSheet','regenerateSequence']) {
   const original = window[name];
   window[name] = function (...args) {
-    if (name === 'openSheet') currentSheet = args;
+    if (name === 'openSheet') { currentSheet = args; if(args[0]==='thaw')return openThaw(); }
     if (rendering) return original.apply(this,args);
     const keys = ['kitchenName','diners','fridge','recipes','shop','polaroids','notes','fridgeSearch','recipeSearch','todayPlan','orderDishes','cookSequence','orderCookSequence','viewer_user_id'];
     const originals = Object.fromEntries(keys.map(k => [k,state[k]]));
@@ -138,6 +138,26 @@ async function toggleThaw() {
   if (!notes.length && !item) { showToast(state.lang==='zh'?'冷冻室暂无需要解冻的食材':'No frozen ingredients to thaw'); return; }
   const requests=notes.length ? notes.map(n=>['notes/'+encodeURIComponent(n.id),'DELETE']) : [['notes','POST',{content:`🧊 睡前把冷冻室的「${String(item.name?.zh || item.name?.en || item.canonical_key || item.id).slice(0,100)}」挪到冷藏慢解冻`,days: 1}]];
   await commit(snapshot(),requests,true);
+}
+// Keep toggleThaw above for pages cached during a staged deployment.
+function thawContent(item){return `🧊 睡前把冷冻室的「${String(item.name?.zh||item.name?.en||item.canonical_key||item.id).slice(0,100)}」挪到冷藏慢解冻`;}
+function ingredientThawNotes(item){return thawNotes().filter(n=>n.content===thawContent(item));}
+function openThaw(){
+ const zh=state.lang==='zh';
+ inputSheet(zh?'睡前解冻':'Thaw overnight',`<p class="text-xs text-slate-600">${zh?'睡前把食材从冷冻室挪到冷藏，明早就能用。':'Move it to the fridge tonight and it is ready in the morning.'}</p><div class="divide-y divide-dashed divide-slate-300">${state.fridge.filter(f=>f.zone==='freezer'&&f.level>0).map(item=>`<div class="flex items-center gap-2 py-3"><span class="flex-1 min-w-0 text-sm font-bold">🧊 ${escapeHtml(item.name?.[state.lang]||item.name?.zh||item.name?.en||'')}</span><button onclick="toggleIngredientThaw('${item.id}')" class="${buttonClass}">${ingredientThawNotes(item).length?(zh?'✓ 已安排':'✓ Planned'):(zh?'安排':'Plan')}</button></div>`).join('')}</div><p class="text-[11px] text-slate-500">${zh?'也可以直接跟小咕噜说「睡前记得解冻虾仁」。':'Or just ask Simmer: “thaw the shrimp tonight”.'}</p>`);
+ currentSheet=['thaw'];
+}
+async function toggleIngredientThaw(id){
+ if(!canMutate())return;
+ const item=state.fridge.find(f=>f.id===id&&f.zone==='freezer'&&f.level>0);if(!item)return;
+ const notes=ingredientThawNotes(item),remove=notes.length>0;
+ pending=true;
+ try{
+  if(remove){for(const n of notes)await api('notes/'+encodeURIComponent(n.id),'DELETE');}
+  else await api('notes','POST',{content:thawContent(item),days:1});
+  await hydrate();
+  showToast(state.lang==='zh'?(remove?'已撕掉解冻便签':'已贴解冻便签 ✓'):(remove?'Thaw note removed':'Thaw note pinned ✓'));
+ }catch(e){showToast(e.message);}finally{pending=false;}
 }
 async function toggleVote(id) {
   if (!canMutate()) return;

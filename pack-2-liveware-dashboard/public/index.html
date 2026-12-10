@@ -780,12 +780,10 @@
           <div class="h-2 rounded-full glass-shelf mb-2.5"></div>
 
           ${state.fridge.some(f=>f.zone==='freezer') ? `
-          <!-- 冷冻抽屉 + 磁吸解冻便签 -->
+          <!-- 冷冻抽屉预览；解冻安排在冰箱页 -->
           <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200/70">
             <span class="font-mono-tech text-[10px] text-sky-900/80">🧊 -18°C · ${state.fridge.find(f=>f.zone==='freezer')?.name[state.lang]} (${state.fridge.find(f=>f.zone==='freezer')?.days}d)</span>
-            <button onclick="toggleThaw();" class="px-2 py-0.5 rounded bg-[#FEF3C7] border border-amber-300/80 text-[10px] font-semibold text-amber-950 press cursor-pointer ${hasThawNote() ? 'opacity-50 line-through' : ''}">
-              📌 ${zh ? (hasThawNote() ? '已安排解冻 ✓' : '睡前安排解冻') : (hasThawNote() ? 'Thaw Done ✓' : 'Plan thawing')}
-            </button>
+
           </div>
           ` : ''}
 
@@ -1305,7 +1303,7 @@
         ` : ''}
         ${freeze.length ? `
           <div class="rounded-2xl bg-sky-50/90 border border-sky-200/80 p-3.5 space-y-2.5">
-            <div class="font-mono-tech text-[10px] font-bold text-sky-900 uppercase">FREEZER · 冷冻室 (-18°C)</div>
+            <div class="flex items-center justify-between gap-2"><div class="font-mono-tech text-[10px] font-bold text-sky-900 uppercase">FREEZER · 冷冻室 (-18°C)</div>${state.fridge.some(f=>f.zone==='freezer'&&f.level>0)?`<button onclick="openSheet('thaw')" class="text-[10px] font-semibold text-sky-900 cursor-pointer press">📌 ${zh?'安排解冻':'Thaw overnight'}</button>`:''}</div>
             <div class="grid grid-cols-2 gap-2.5">${freeze.map(renderCard).join('')}</div>
           </div>
         ` : ''}

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import net from 'node:net';
 import assert from 'node:assert/strict';
 import {spawn,spawnSync} from 'node:child_process';
 import {mkdtempSync,rmSync,writeFileSync,readFileSync} from 'node:fs';
@@ -85,7 +86,8 @@ test('v2 API inventory, quantities, plans, external sync and model SOS',async t=
 });
 
 test('shared agent cooking order queue, retry, signature and chat precedence',async t=>{
- const home=mkdtempSync(path.join(os.tmpdir(),'simmer-sequence-')),port=19382;
+ const home=mkdtempSync(path.join(os.tmpdir(),'simmer-sequence-'));
+ const port=await new Promise(resolve=>{const s=net.createServer();s.listen(0,'127.0.0.1',()=>{const port=s.address().port;s.close(()=>resolve(port));});});
  const fake=path.join(home,'hermes');
  writeFileSync(fake,`#!/usr/bin/env python3
 import sys,os,json,time
@@ -106,7 +108,8 @@ print(json.dumps(out,ensure_ascii=False))
  writeFileSync(path.join(home,'mode'),'ok');
  const env={...process.env,KITCHEN_AGENT_HOME:home,KITCHEN_HERMES:fake,PORT:String(port)};
  assert.equal(spawnSync('python3',['pack-1-agent-orchestration/schema/seed_recipes.py'],{env}).status,0);
- const p=spawn(process.execPath,['pack-2-liveware-dashboard/server/liveware-server.mjs'],{env,stdio:'ignore'});
+ const p=spawn(process.execPath,['pack-2-liveware-dashboard/server/liveware-server.mjs'],{env,stdio:['ignore','pipe','ignore']});
+ let logs='';p.stdout.on('data',b=>logs+=b);
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
  async function req(url,method='GET',body){const r=await fetch(`http://127.0.0.1:${port}/api/`+url,{method,headers:{'x-clawchat-user-id':'sequence-test','content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});return {status:r.status,...await r.json()};}
  const calls=()=>{try{return Number(readFileSync(path.join(home,'calls'),'utf8'));}catch{return 0;}};
@@ -115,12 +118,17 @@ print(json.dumps(out,ensure_ascii=False))
  try{
   for(let i=0;i<150;i++){try{await req('health');break;}catch{await wait(30);}}
   assert.equal((await req('sequence/regenerate','POST',{})).status,400);
+  await req('fridge','POST',{id:'frozen-fixture',name:{zh:'冻牛腩'},zone:'freezer',level:4});
+  await req('fridge','POST',{id:'empty-fixture',name:{zh:'已经吃完的冻鱼'},zone:'freezer',level:0});
   const a=(await req('plan','POST',{recipe_id:'r4'})).item;
   await wait(5200);assert.equal(calls(),0);
   const b=(await req('plan','POST',{recipe_id:'r1'})).item;
   const c=(await req('plan','POST',{recipe_id:'r3'})).item;
   let boot=await until(b=>b.cookSequence?.state==='ready');assert.equal(calls(),1);assert.ok(boot.cookSequence.matches);
   assert.match(readFileSync(path.join(home,'sequence-prompt'),'utf8'),/steps.*title.*desc/);
+  const prompt=readFileSync(path.join(home,'sequence-prompt'),'utf8');
+  assert.match(prompt,/frozenIngredients.*冻牛腩/);assert.doesNotMatch(prompt,/已经吃完的冻鱼/);
+  assert.match(prompt,/冷冻食材.*备菜.*note/);assert.match(prompt,/每个下锅 step 条目必须显式包含 handsOff/);
   const context=await cli(['sequence','get']);assert.equal(context.signature,boot.cookSequence.signature);assert.deepEqual(context.order,boot.cookSequence.payload);
   const before=(await req('version')).version;
   writeFileSync(path.join(home,'mode'),'repair');await req('sequence/regenerate','POST',{});
@@ -130,6 +138,9 @@ print(json.dumps(out,ensure_ascii=False))
   boot=await until(b=>b.cookSequence?.state==='ready');assert.equal(calls(),4); // invalid call 3, repaired call 4
   writeFileSync(path.join(home,'mode'),'invalid');await req('sequence/regenerate','POST',{});
   boot=await until(b=>b.cookSequence?.state==='failed');assert.equal(boot.cookSequence.reason,'invalid');assert.equal(calls(),6);
+  const attempts=logs.split('\n').filter(l=>l.startsWith('{')).map(l=>JSON.parse(l)).filter(l=>l.event==='cook_sequence_attempt'&&l.result==='invalid');
+  assert.ok(attempts.length>0);for(const event of attempts){assert.ok(event.problemCount>0);assert.equal(event.problemCodes.length,event.problemCount);assert.ok(event.problemCodes.includes('version'));assert.ok(event.problemCodes.every(c=>/^[a-z_]+$/.test(c)));assert.equal('problems' in event,false);}
+  assert.doesNotMatch(logs,/冻牛腩|一起上桌|上次的 JSON|v 必须/);
   for(let i=0;i<4;i++)await req('version');await wait(5200);assert.equal(calls(),6);
   writeFileSync(path.join(home,'mode'),'nojson');await req('sequence/regenerate','POST',{});
   boot=await until(b=>b.cookSequence?.state==='failed');assert.equal(boot.cookSequence.reason,'no_json');assert.equal(calls(),8);

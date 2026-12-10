@@ -104,6 +104,55 @@ print(json.dumps(p))
                 finally:
                     server.terminate();server.wait(timeout=10)
 
+    def test_thaw_is_per_ingredient_and_only_on_fridge_page(self):
+        with tempfile.TemporaryDirectory(prefix='simmer-thaw-') as home:
+            with socket.socket() as sock:
+                sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
+            env={**os.environ,'KITCHEN_AGENT_HOME':home,'PORT':str(port),'KITCHEN_HERMES':offline_hermes(home)}
+            def cli(*args):
+                r=subprocess.run(['python3',*args],cwd=ROOT,env=env,check=True,capture_output=True,text=True)
+                return json.loads(r.stdout)
+            cli('pack-1-agent-orchestration/schema/seed_recipes.py')
+            for id,name in [('shrimp','冷冻虾仁'),('beef','牛腩')]:
+                cli('pack-1-agent-orchestration/tools/kitchen_db.py','fridge','add',json.dumps({'id':id,'name_json':{'zh':name,'en':id},'zone':'freezer','level':4}))
+            server=subprocess.Popen([NODE,'pack-2-liveware-dashboard/server/liveware-server.mjs'],cwd=ROOT,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            try:
+                url=f'http://127.0.0.1:{port}'
+                for _ in range(200):
+                    try:urllib.request.urlopen(url+'/api/health',timeout=1);break
+                    except OSError:time.sleep(.05)
+                with sync_playwright() as pw:
+                    browser=pw.chromium.launch(headless=True,channel='chrome')
+                    page=browser.new_page(viewport={'width':390,'height':844},device_scale_factor=2,extra_http_headers={'x-clawchat-user-id':'thaw-test'})
+                    page.goto(url,wait_until='networkidle');page.wait_for_function('ready')
+                    self.assertEqual(page.locator('button[onclick="toggleThaw();"]').count(),0)
+                    shots=Path('/tmp/zk-tools/shots/thaw');shots.mkdir(parents=True,exist_ok=True)
+                    page.screenshot(path=str(shots/'1-home.png'))
+                    page.evaluate("switchTab('fridge')")
+                    page.get_by_role('button',name='📌 安排解冻',exact=True).scroll_into_view_if_needed()
+                    page.screenshot(path=str(shots/'2-freezer.png'))
+                    page.get_by_role('button',name='📌 安排解冻',exact=True).click()
+                    self.assertIn('睡前把食材从冷冻室挪到冷藏，明早就能用。',page.locator('#sheet-content').inner_text())
+                    page.locator("button[onclick=\"toggleIngredientThaw('shrimp')\"]").click();page.wait_for_function('!pending')
+                    self.assertEqual(page.evaluate('state.notes.length'),1)
+                    self.assertEqual(page.evaluate('state.notes[0].content'),'🧊 睡前把冷冻室的「冷冻虾仁」挪到冷藏慢解冻')
+                    self.assertIn('✓ 已安排',page.locator('#sheet-content').inner_text())
+                    self.assertIn('也可以直接跟小咕噜说「睡前记得解冻虾仁」。',page.locator('#sheet-content').inner_text())
+                    page.screenshot(path=str(shots/'3-drawer.png'))
+                    page.evaluate("closeSheet();switchTab('today')")
+                    self.assertIn('🧊 睡前把冷冻室的「冷冻虾仁」挪到冷藏慢解冻',page.locator('#app-scroll').inner_text())
+                    page.evaluate("state.lang='en';switchTab('fridge')")
+                    page.get_by_role('button',name='📌 Thaw overnight',exact=True).click()
+                    self.assertIn('Move it to the fridge tonight and it is ready in the morning.',page.locator('#sheet-content').inner_text())
+                    self.assertIn('✓ Planned',page.locator('#sheet-content').inner_text())
+                    page.locator("button[onclick=\"toggleIngredientThaw('beef')\"]").click();page.wait_for_function('!pending')
+                    page.locator("button[onclick=\"toggleIngredientThaw('shrimp')\"]").click();page.wait_for_function('!pending')
+                    self.assertEqual(page.evaluate('state.notes.map(n=>n.content)'),['🧊 睡前把冷冻室的「牛腩」挪到冷藏慢解冻'])
+                    page.evaluate("async()=>{closeSheet();for(const f of state.fridge)await api('fridge/'+f.id,'PATCH',{level:0});await hydrate();}")
+                    self.assertEqual(page.get_by_role('button',name='📌 Thaw overnight',exact=True).count(),0)
+                    browser.close()
+            finally:server.terminate();server.wait(timeout=10)
+
     def test_unloaded_dashboard_recovers_and_script_crash_stays_visible(self):
         with tempfile.TemporaryDirectory(prefix='simmer-recovery-') as home:
             with socket.socket() as sock:
