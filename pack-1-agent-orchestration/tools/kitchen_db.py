@@ -309,7 +309,7 @@ def crud(conn, entity, action, data):
                 conn.execute('UPDATE '+table+' SET '+','.join(k+'=?' for k in values)+' WHERE id=?',list(values.values())+[existing['id']])
                 return fetch(conn,entity,existing['id'])
         if entity=='meal' and values.get('recipe_id'):
-            row=conn.execute('SELECT * FROM planned_meals WHERE recipe_id=? AND target_date=? ORDER BY created_at,id LIMIT 1',(values['recipe_id'],values['target_date'])).fetchone()
+            row=conn.execute('SELECT * FROM planned_meals WHERE recipe_id=? AND target_date=? AND settled=0 ORDER BY created_at,id LIMIT 1',(values['recipe_id'],values['target_date'])).fetchone()
             if row:return decode(row)
         if entity!='craving' :values.setdefault('id',uuid.uuid4().hex)
         columns=list(values)

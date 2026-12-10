@@ -26,6 +26,84 @@ def offline_hermes(home):
 
 @unittest.skipUnless(sync_playwright, 'Playwright is required for browser verification')
 class DashboardBrowserTests(unittest.TestCase):
+    def test_add_menu_visible_at_click_position(self):
+        """Suggestion -> r6 -> r5 -> invalid/ready -> serve -> r2, with real HTTP."""
+        with tempfile.TemporaryDirectory(prefix='simmer-add-') as home:
+            h=Path(home)
+            fake=h/'hermes'
+            fake.write_text("""#!/usr/bin/env python3
+import os,sys,json,time,sqlite3
+from pathlib import Path
+sys.stdin.read()
+h=Path(os.environ['KITCHEN_AGENT_HOME']); marker=h/'attempt'
+attempt=int(marker.read_text()) if marker.exists() else 0
+marker.write_text(str(attempt+1));time.sleep(23 if attempt==0 else 21)
+if attempt==0:print('{"v":0}');sys.exit()
+c=sqlite3.connect(h/'kitchen.db');c.row_factory=sqlite3.Row
+rows=c.execute("SELECT p.id,r.steps_json FROM planned_meals p JOIN recipes r ON r.id=p.recipe_id WHERE p.settled=0").fetchall()
+p={'v':1,'totalMinutes':60,'summary':'一起上桌','steps':[],'dishes':[]}
+for r in rows:
+ n=len(json.loads(r['steps_json']));p['dishes'].append({'dish':r['id'],'start':0,'finish':60,'canWait':False})
+ p['steps'] += [{'dish':r['id'],'step':i,'at':i,'handsOff':False} for i in range(n)]
+print(json.dumps(p))
+""")
+            fake.chmod(0o700)
+            with socket.socket() as sock:
+                sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
+            env={**os.environ,'KITCHEN_AGENT_HOME':home,'PORT':str(port),'KITCHEN_HERMES':str(fake)}
+            subprocess.run(['python3','pack-1-agent-orchestration/schema/seed_recipes.py'],env=env,cwd=ROOT,check=True,capture_output=True)
+            with (h/'server.log').open('w') as log:
+                server=subprocess.Popen([NODE,'pack-2-liveware-dashboard/server/liveware-server.mjs'],env=env,cwd=ROOT,stdout=log,stderr=log)
+                try:
+                    url=f'http://127.0.0.1:{port}'
+                    for _ in range(200):
+                        try:urllib.request.urlopen(url+'/api/health',timeout=1);break
+                        except OSError:time.sleep(.05)
+                    with sync_playwright() as pw:
+                        browser=pw.chromium.launch(headless=True,channel='chrome')
+                        failures=[]
+                        for width,height in [(390,844),(430,932)]:
+                            page=browser.new_page(viewport={'width':width,'height':height},device_scale_factor=2,extra_http_headers={'x-clawchat-user-id':'add-test'})
+                            errors=[];requests=[]
+                            page.on('pageerror',lambda error:errors.append(str(error)))
+                            page.on('response',lambda r:requests.append({'url':r.url.split('/api/')[-1],'status':r.status}) if '/api/plan' in r.url else None)
+                            served=os.environ.get('SIMMER_ACCEPTANCE_HTML')
+                            if served:page.route(url+'/',lambda route:route.fulfill(status=200,content_type='text/html',body=Path(served).read_bytes()))
+                            page.goto(url,wait_until='networkidle');page.wait_for_function('ready')
+                            page.evaluate('async()=>{for(const p of state.todayPlan)await api("plan/"+p.id,"DELETE");for(const recipe_id of ["r4","r1","r3"]){await api("plan","POST",{recipe_id});await hydrate();const p=state.todayPlan.find(p=>p.recipe_id===recipe_id);if(p)await api("cook/finish","POST",{recipe_id,plan_id:p.id});}await hydrate();}')
+                            shots=Path('/tmp/zk-tools/shots/add')/str(width);shots.mkdir(parents=True,exist_ok=True)
+                            def record(label,rid=None):
+                                page.screenshot(path=str(shots/(label+'.png')))
+                                info=page.evaluate("""()=>({plans:state.todayPlan.map(p=>p.recipe_id),pending,lastVersion,scroll:document.getElementById('app-scroll').scrollTop,sequence:state.cookSequence?.state})""")
+                                if rid:
+                                    # Check actual visible geometry, not Playwright's offscreen is_visible().
+                                    visible=page.evaluate("""rid=>{const p=state.todayPlan.find(p=>p.recipe_id===rid);if(!p)return false;const el=Array.from(document.querySelectorAll('button')).find(el=>el.getAttribute('onclick')===`removePlan('${p.id}')`);const b=el?.parentElement?.getBoundingClientRect();const a=document.getElementById('app-scroll').getBoundingClientRect();return !!b&&b.top>=a.top&&b.bottom<=a.bottom;}""",rid)
+                                    info['visible']=visible
+                                    if not visible:failures.append(label+' added dish outside viewport')
+                                print('add path:',json.dumps({'viewport':width,'step':label,**info,'requests':requests,'errors':errors}))
+                            record('0-empty')
+                            suggestion=page.get_by_role('button',name='+ 加入今晚出单',exact=True)
+                            rid=page.evaluate("document.querySelector('button[onclick^=\"addPlan(\"]').getAttribute('onclick').match(/addPlan\('([^']+)'/)[1]")
+                            suggestion.click();page.wait_for_function('!pending');record('1-suggestion',rid)
+                            self.assertIn(rid,page.evaluate('state.todayPlan.map(p=>p.recipe_id)'), 'Re-adding a served dish must create a visible new order')
+                            page.evaluate('async()=>{for(const p of state.todayPlan)await api("plan/"+p.id,"DELETE");await hydrate();}')
+                            for i,rid in enumerate(['r6','r5']):
+                                page.get_by_role('button',name='+ 从菜谱本加菜',exact=True).click()
+                                page.locator(f"#sheet-content button[onclick=\"addPlan('{rid}')\"]").click()
+                                page.wait_for_function('!pending');record(str(i+2)+'-'+rid,rid)
+                            page.wait_for_timeout(70000);record('4-after-70s','r5')
+                            self.assertEqual(page.evaluate('state.cookSequence.state'),'ready', (h/'server.log').read_text())
+                            for rid in ['r6','r5']:
+                                page.evaluate("async rid=>{const p=state.todayPlan.find(p=>p.recipe_id===rid);await api('cook/finish','POST',{recipe_id:rid,plan_id:p.id});await hydrate();}",rid)
+                            page.get_by_role('button',name='+ 从菜谱本加菜',exact=True).click()
+                            page.locator("#sheet-content button[onclick=\"addPlan('r2')\"]").click();page.wait_for_function('!pending');record('5-r2','r2')
+                            self.assertEqual(errors,[])
+                            page.close()
+                        browser.close()
+                        self.assertEqual(failures,[])
+                finally:
+                    server.terminate();server.wait(timeout=10)
+
     def test_unloaded_dashboard_recovers_and_script_crash_stays_visible(self):
         with tempfile.TemporaryDirectory(prefix='simmer-recovery-') as home:
             with socket.socket() as sock:

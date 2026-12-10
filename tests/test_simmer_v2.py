@@ -106,4 +106,16 @@ class SimmerV2Tests(unittest.TestCase):
         db.dispatch(self.c,'cook-finish',None,{'recipe_id':'r','deductions':[]})
         plan=db.fetch(self.c,'meal',a['id']); self.assertEqual(plan['settled'],1); self.assertIsNotNone(plan['meal_log_id'])
 
+    def test_replan_served_recipe_preserves_history_and_deduplicates_open_order(self):
+        db.dispatch(self.c,'recipe','add',{'id':'repeat','title_json':{'zh':'番茄炒蛋'}})
+        day=db.household_now(self.c).date().isoformat()
+        old=db.dispatch(self.c,'meal','plan',{'recipe_id':'repeat','target_date':day})
+        db.dispatch(self.c,'cook-finish',None,{'recipe_id':'repeat','plan_id':old['id'],'deductions':[]})
+        served=db.fetch(self.c,'meal',old['id'])
+        new=db.dispatch(self.c,'meal','plan',{'recipe_id':'repeat','target_date':day})
+        self.assertNotEqual(new['id'],old['id'])
+        self.assertEqual(new['settled'],0)
+        self.assertEqual(db.dispatch(self.c,'meal','plan',{'recipe_id':'repeat','target_date':day})['id'],new['id'])
+        self.assertEqual(db.fetch(self.c,'meal',old['id']),served)
+
 if __name__=='__main__': unittest.main()

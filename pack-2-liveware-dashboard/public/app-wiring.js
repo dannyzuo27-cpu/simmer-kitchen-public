@@ -255,7 +255,22 @@ function openPlanPicker(){
  const zh=state.lang==='zh';
  inputSheet(zh?'从菜谱本加菜':'Choose from cookbook',`<div class="max-h-80 overflow-y-auto divide-y divide-dashed divide-slate-300">${state.recipes.map(r=>{const selected=state.todayPlan.some(p=>p.recipe_id===r.id);return `<div class="flex items-center gap-2 py-3"><div class="flex-1 min-w-0"><div class="text-sm font-bold">${escapeHtml(r.title?.[state.lang]||'')}</div><div class="text-xs text-slate-600">${escapeHtml(r.time||'')} · ${escapeHtml(r.category||'')}</div></div><button onclick="addPlan('${r.id}')" ${selected?'disabled':''} class="${buttonClass} disabled:opacity-50">${selected?'✓':'+ '+(zh?'加菜':'Add')}</button></div>`;}).join('')||`<p class="text-xs text-slate-600">${zh?'把菜谱发给 ClawChat 小咕噜，整理后这里就能选菜。':'Send a recipe to Simmer in ClawChat to start your cookbook.'}</p>`}</div>`);
 }
-async function addPlan(recipe_id){if(!canMutate())return;pending=true;try{await api('plan','POST',{recipe_id});closeSheet();await hydrate();showToast(state.lang==='zh'?'已加入今晚出单 ✓':'Added to tonight’s menu ✓');}catch(e){showToast(e.message);}finally{pending=false;}}
+async function addPlan(recipe_id){
+ if(!canMutate())return;
+ pending=true;let saved=false;
+ try{
+  await api('plan','POST',{recipe_id});saved=true;closeSheet();state.tab='today';await hydrate();
+  const plan=state.todayPlan.find(p=>p.recipe_id===recipe_id);
+  const tile=plan&&(document.querySelector(`[data-plan-id="${plan.id}"]`) || document.querySelector(`[onclick="removePlan('${plan.id}')"]`)?.parentElement);
+  if(!tile)throw new Error(state.lang==='zh'?'未能显示新加的菜，请刷新看板':'Could not display the added dish. Please reload.');
+  tile.scrollIntoView({block:'center',behavior:'instant'});
+  tile.animate?.([{backgroundColor:'#FEF3C7',outline:'2px solid #D97706'},{backgroundColor:'transparent',outline:'2px solid transparent'}],{duration:1800});
+  showToast(state.lang==='zh'?'已加入今晚出单 ✓':'Added to tonight’s menu ✓');
+ }catch(e){
+  console.error('Tonight menu update failed',e);
+  showToast((saved?(state.lang==='zh'?'加菜已保存，显示失败：':'Dish saved; display failed: '):'')+e.message);
+ }finally{pending=false;}
+}
 async function removePlan(id){if(!canMutate())return;pending=true;try{await api('plan/'+id,'DELETE');await hydrate();}catch(e){showToast(e.message);}finally{pending=false;}}
 // Fridge-door sticky notes are shared with ClawChat; the server drops expired ones.
 const NOTE_MAX_LEN = 160;

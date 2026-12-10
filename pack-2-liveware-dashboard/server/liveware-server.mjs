@@ -195,7 +195,7 @@ function addPlan(b){
  if(typeof b.recipe_id!=='string'||!db.prepare('SELECT id FROM recipes WHERE id=?').get(b.recipe_id))bad('Recipe not found',404);
  const day=b.target_date??todayDate();if(typeof day!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day))||new Date(day).toISOString().slice(0,10)!==day)bad('target_date must be YYYY-MM-DD');
  if(b.note!==undefined&&typeof b.note!=='string')bad('note must be text');
- const old=db.prepare('SELECT * FROM planned_meals WHERE recipe_id=? AND target_date=? ORDER BY created_at,rowid LIMIT 1').get(b.recipe_id,day);if(old)return old;
+ const old=db.prepare('SELECT * FROM planned_meals WHERE recipe_id=? AND target_date=? AND settled=0 ORDER BY created_at,rowid LIMIT 1').get(b.recipe_id,day);if(old)return old;
  const id=randomUUID();db.prepare('INSERT INTO planned_meals(id,recipe_id,target_date,note) VALUES(?,?,?,?)').run(id,b.recipe_id,day,b.note||'');return db.prepare('SELECT * FROM planned_meals WHERE id=?').get(id);
 }
 function update(table,id,body){

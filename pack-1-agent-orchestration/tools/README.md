@@ -164,7 +164,7 @@ inventory and removes the purchased shopping row in the same transaction. Replay
 fail because the row no longer exists, preventing dashboard double-restocking.
 
 `meal plan` accepts `recipe_id`, optional `target_date` (defaults to household-local
-today), and `note`. Same-day same-recipe plans deduplicate. `cook-finish` settles the
+today), and `note`. Same-day same-recipe unsettled plans deduplicate. Re-planning a served dish creates a fresh unsettled row and preserves its completed order and meal log. `cook-finish` settles the
 matching open plan for today automatically, unless an explicit `plan_id` was
 supplied. All deductions, logs and settlement remain one transaction.
 

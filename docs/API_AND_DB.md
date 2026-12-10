@@ -357,7 +357,7 @@ of updated_at/created_at/cooked_at or null. Overall SHA-256 also includes PRAGMA
 it is a polling change signal, not a global revision counter.
 
 Plan creation validates an existing recipe (404), real ISO calendar date (400; default household today) and string note.
-An existing recipe/date plan is returned unchanged, even if settled, still with 201.
+An existing unsettled recipe/date plan is returned unchanged with 201. A settled plan is preserved as history; adding that recipe/date again creates a new unsettled plan.
 
 Fridge/shop inserts derive canonical keys from ingredient aliases and fill generic emoji icons from shared rules.
 Fridge inserts default zone fridge and days 3 (freezer 90, pantry 180), overriding the SQL default of 5 days.
@@ -644,3 +644,7 @@ Snapshot adds `cook_order` after `today_plan`: non-ready `{state}` (failed also
 reason), or `{state:"ready",total,summary,steps:[numbered title references]}`
 limited to 700 characters, with ellipsis when truncated. `.env.example` needs no
 new variables: existing KITCHEN_AGENT_HOME, KITCHEN_PYTHON and KITCHEN_HERMES apply.
+
+加菜成功后看板定位并短暂高亮今晚出单中的对应菜卡；仅在菜卡已渲染后提示成功。保存成功但刷新或显示失败会明确提示已保存及显示失败，避免重复加菜。
+
+同日同菜仅对未结算的出单幂等；已出锅后再次加菜会创建新的未结算行，保留原出单和 meal_log_id。HTTP 与 Python meal plan 使用相同规则。
