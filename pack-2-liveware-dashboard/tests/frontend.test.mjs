@@ -468,3 +468,20 @@ test('recognizable names and sequence summary render completely without truncati
  assert.doesNotMatch(a.run("sequenceSummary({source:'agent',summary:'完整说明'.repeat(15)})"),/line-clamp/);
  a.run("state.todayPlan.push({id:'p3',recipe_id:state.recipes[2].id});renderBody()");assert.match(a.element('app-scroll').innerHTML,/grid-cols-3[^>]*data-order-tiles/);
 });
+
+
+test('grouped agent steps display prep first and stable cooking time order',async()=>{
+ const a=await app();
+ a.run(`state.todayPlan=['r1','r3'].map((id,i)=>({id:'p'+i,recipe_id:id}));
+ const base=tonightSequence();
+ const payload={v:1,totalMinutes:25,summary:'一起上桌',steps:[
+ {dish:'p0',prep:[0],minutes:3},{dish:'p0',step:1,at:3,minutes:20,handsOff:true},
+ {dish:'p0',step:2,at:23,minutes:2,handsOff:false},{dish:'p1',prep:[0],minutes:3},
+ {dish:'p1',step:1,at:19,minutes:4,handsOff:false},{dish:'p1',step:2,at:23,minutes:2,handsOff:false}],
+ dishes:[{dish:'p0',start:3,finish:25,canWait:true},{dish:'p1',start:19,finish:25,canWait:false}]};
+ globalThis.seq=applyAgentSequence(base,payload);`);
+ assert.equal(a.run('seq.source'),'agent');
+ assert.deepEqual(Array.from(a.run('seq.actions.map(a=>a.atMinute)')),[3,19,23,23]);
+ assert.deepEqual(Array.from(a.run('orderSteps(seq).map(a=>a.planId+":"+(a.isPrep?"prep":a.stepIndex))')),['p0:prep','p1:prep','p0:1','p1:1','p0:2','p1:2']);
+ assert.deepEqual(Array.from(a.run('orderSteps(seq).filter(a=>!a.isPrep).map(a=>orderPhase(seq,a).name+orderPhase(seq,a).time)')),['开火第 3 分钟','第 19 分钟','第 23 分钟','第 23 分钟']);
+});

@@ -30,6 +30,36 @@ class SequenceTests(unittest.TestCase):
         self.c.close(); self.home.stop(); self.tmp.cleanup()
     def get(self): return db.dispatch(self.c,'sequence','get',{})
     def put(self, p=None, **extra): return db.dispatch(self.c,'sequence','set',{'payload':p or self.payload,**extra})
+    def grouped_payload(self):
+        p=copy.deepcopy(self.payload)
+        p.update(totalMinutes=25,summary='鸡翅先炖上，番茄炒蛋最后现炒，两菜一起上桌')
+        p['steps']=[{'dish':'p0','prep':[0],'minutes':3}, {'dish':'p1','prep':[0],'minutes':3,'note':'趁炖鸡翅的空当备料'},
+                    {'dish':'p0','step':1,'at':3,'minutes':20,'handsOff':True}, {'dish':'p0','step':2,'at':23,'minutes':2,'handsOff':False},
+                    {'dish':'p1','step':1,'at':19,'minutes':4,'handsOff':False}, {'dish':'p1','step':2,'at':23,'minutes':2,'handsOff':False}]
+        p['dishes']=[{'dish':'p0','start':3,'finish':25,'canWait':True},{'dish':'p1','start':19,'finish':25,'canWait':False}]
+        return p
+    def assert_time_order(self, order):
+        self.assertEqual([(s['dish'],s.get('step'),s.get('at')) for s in order['steps']],
+                         [('p0',None,None),('p1',None,None),('p0',1,3),('p1',1,19),('p0',2,23),('p1',2,23)])
+    def test_grouped_steps_normalized_before_storage(self):
+        p=self.grouped_payload()
+        # Also move a prep row after cooking: all prep still belongs first.
+        p['steps'].append(p['steps'].pop(1))
+        self.assert_time_order(self.put(p)['order'])
+        self.assert_time_order(json.loads(self.c.execute('select payload_json from cook_sequences').fetchone()[0]))
+        self.assert_time_order(self.get()['order'])
+    def test_legacy_grouped_steps_read_in_time_order_without_rewrite(self):
+        self.put(self.grouped_payload())
+        raw=json.dumps(self.grouped_payload(),ensure_ascii=False)
+        self.c.execute('update cook_sequences set payload_json=?',(raw,));self.c.commit()
+        self.assert_time_order(self.get()['order'])
+        self.assert_time_order(self.put(via='board')['order'])
+        lines=db.snapshot(self.c)['cook_order']['steps']
+        self.assertEqual([line.split('第 ')[1].split(' 分钟')[0] for line in lines[2:]],['3','19','23','23'])
+        self.assertEqual(self.c.execute('select payload_json from cook_sequences').fetchone()[0],raw)
+    def test_grouped_steps_still_reject_reversed_dish_steps(self):
+        p=self.grouped_payload();p['steps'][2],p['steps'][3]=p['steps'][3],p['steps'][2]
+        with self.assertRaisesRegex(ValueError,'下锅步骤序号必须升序'):self.put(p)
     def test_roundtrip_normalization_and_no_events(self):
         before=self.c.execute('select count(*) from kitchen_events').fetchone()[0]
         self.assertEqual(self.get()['state'],'missing')
@@ -47,7 +77,7 @@ class SequenceTests(unittest.TestCase):
         p=copy.deepcopy(self.payload);p.update(totalMinutes='500',summary='字'*80+'\x00')
         p['steps'][1].update(step='1',at='0',minutes='2',note='字'*40+'\x01');p['dishes'][0].update(start='3',finish='10')
         out=self.put(p)['order'];self.assertEqual(out['totalMinutes'],10);self.assertEqual(out['dishes'][0]['start'],0)
-        self.assertEqual(len(out['summary']),60);self.assertEqual(len(out['steps'][1]['note']),30)
+        self.assertEqual(len(out['summary']),60);self.assertEqual(len(next(s for s in out['steps'] if s.get('step')==1 and s['dish']=='p0')['note']),30)
     def test_stale_superseded_cleanup(self):
         signature=self.get()['signature'];self.put(via='agent')
         board=copy.deepcopy(self.payload);board['summary']='不应覆盖'

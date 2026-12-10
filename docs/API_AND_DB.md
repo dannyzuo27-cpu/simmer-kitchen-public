@@ -619,7 +619,11 @@ Payload has fixed keys `{v:1,totalMinutes,summary,steps,dishes}`. Each step is
 `{dish,step:index,at, handsOff,minutes,note}`. Each dish is
 `{dish,start,finish,canWait}`. References are plan IDs; no recipe prose is stored.
 Python CLI is the sole normalizer and validator (tools/README.md). All steps are
-covered once; cooking indexes and times are monotonic, final step cooks/serves.
+covered once; cooking indexes and times are monotonic within each dish, final step cooks/serves.
+On write and legacy reads, prep entries come first in their original relative
+order, then cooking entries sort stably by `at` (ties retain written order).
+The board also sorts agent actions/timeline by start minute and uses action
+start minutes for checklist headings.
 Board writes cannot replace a matching ready agent order. Writes are atomic and
 reject stale signatures, and purge older dates without changing household data.
 

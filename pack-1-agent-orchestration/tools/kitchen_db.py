@@ -569,6 +569,11 @@ class SequenceError(ValueError):
         super().__init__('；'.join(problems))
 
 
+def ordered_sequence(payload):
+    """Stable presentation order, including payloads stored before normalization."""
+    return {**payload, 'steps':sorted(payload['steps'], key=lambda s: (0, 0) if 'prep' in s else (1, s['at']))}
+
+
 def sequence_context(conn):
     today = household_now(conn).date().isoformat()
     lang, _ = household_words(conn)
@@ -587,7 +592,7 @@ def sequence_context(conn):
     row = conn.execute('SELECT * FROM cook_sequences WHERE target_date=?',(today,)).fetchone()
     state = 'none' if not signature else 'missing' if row is None else 'stale' if row['signature'] != signature else row['state']
     return {'date':today,'signature':signature,'state':state,'reason':row['reason'] if row and state=='failed' else None,
-            'dishes':dishes,'order':json.loads(row['payload_json']) if row and state=='ready' and row['payload_json'] else None}
+            'dishes':dishes,'order':ordered_sequence(json.loads(row['payload_json'])) if row and state=='ready' and row['payload_json'] else None}
 
 
 def normalize_sequence(payload, dishes):
@@ -664,7 +669,7 @@ def normalize_sequence(payload, dishes):
     if total is None or not 1<=total<=600:problem('总分钟数必须在 1…600')
     summary=text(payload.get('summary'),60)
     if problems:raise SequenceError(problems)
-    return {'v':1,'totalMinutes':total,'summary':summary,'steps':steps,'dishes':out_dishes}
+    return ordered_sequence({'v':1,'totalMinutes':total,'summary':summary,'steps':steps,'dishes':out_dishes})
 
 
 def sequences(conn, action, data):
@@ -678,7 +683,7 @@ def sequences(conn, action, data):
     if via not in {'agent','board'}:raise ValueError('via must be agent or board')
     row=conn.execute('SELECT * FROM cook_sequences WHERE target_date=?',(context['date'],)).fetchone()
     if via=='board' and row and row['signature']==context['signature'] and row['state']=='ready' and row['via']=='agent':
-        return {'state':'ready','superseded':True,'order':json.loads(row['payload_json'])}
+        return {'state':'ready','superseded':True,'order':context['order']}
     order=normalize_sequence(data.get('payload'),context['dishes'])
     conn.execute('DELETE FROM cook_sequences WHERE target_date<?',(context['date'],))
     conn.execute("INSERT INTO cook_sequences(target_date,state,signature,via,payload_json) VALUES(?,'ready',?,?,?) ON CONFLICT(target_date) DO UPDATE SET state='ready',signature=excluded.signature,via=excluded.via,payload_json=excluded.payload_json,reason=NULL,updated_at=datetime('now')",(context['date'],context['signature'],via,json.dumps(order,ensure_ascii=False,separators=(',',':'))))

@@ -1060,6 +1060,8 @@
           }
         }
         for(const d of dishes)if(coverage.get(d.planId).size!==d.recipe.steps.length||!d.cooking.at(-1)?.isLast)throw Error();
+        actions.sort((a,b)=>a.atMinute-b.atMinute);
+        timeline.splice(0,timeline.length,...prep.map((_,prep)=>({prep})),...actions.map((_,action)=>({action})));
         actions.forEach((a,i)=>{if(a.kind==='hands-off'){const next=actions.slice(i+1).find(b=>b.planId!==a.planId);a.during=next?{recipeId:next.recipeId,stepIndex:next.stepIndex}:null;}});
         const finish=dishes.map(d=>({recipeId:d.recipeId,planId:d.planId,finishAt:d.finishAt,canWait:d.canWait}));
         return {...base,dishes,prep,actions,finish,totalMinutes:payload.totalMinutes,summary:payload.summary,timeline,source:'agent'};
@@ -1101,7 +1103,7 @@
       return (Array.isArray(r.prepList)&&r.prepList.length?r.prepList:a.steps.map(s=>s.title)).map(cookLabel).filter(Boolean).join(state.lang==='zh'?'、':', ');
     }
     function orderPhase(seq,a) {
-      const zh=state.lang==='zh',starts=[...new Set(seq.actions.map(x=>orderDish(seq,x.recipeId).startAt))],start=orderDish(seq,a.recipeId).startAt;
+      const zh=state.lang==='zh',starts=[...new Set(seq.actions.map(x=>seq.source==='agent'?x.atMinute:orderDish(seq,x.recipeId).startAt))],start=seq.source==='agent'?a.atMinute:orderDish(seq,a.recipeId).startAt;
       if(a.isPrep)return {number:1,name:zh?'备菜 · 开火前':'Prep before cooking',time:''};
       const i=starts.indexOf(start),time=zh?`第 ${start} 分钟`:`Minute ${start}`;
       return {number:i+1+Number(seq.prep.some(p=>p.steps.length)),name:i===0?(zh?'开火':'Cook'):time,time:i===0?time:''};

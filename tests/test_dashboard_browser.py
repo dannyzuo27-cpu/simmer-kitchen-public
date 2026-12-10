@@ -583,6 +583,50 @@ print(json.dumps(p))
 
 
 
+    def test_grouped_agent_order_time_and_screenshots(self):
+        with tempfile.TemporaryDirectory(prefix='simmer-order-time-') as home:
+            h=Path(home);fake=h/'hermes'
+            fake.write_text("#!/usr/bin/env python3\nimport sys,json\nprompt=sys.stdin.read()\nds=json.loads(prompt.split('数据：',1)[1].split('\\n上次的 JSON：')[0])['dishes']\na,b=ds[0]['planId'],ds[1]['planId']\np={'v':1,'totalMinutes':25,'summary':'鸡翅先炖上，番茄炒蛋最后现炒，两菜一起上桌','steps':[\n{'dish':a,'prep':[0],'minutes':3},{'dish':b,'prep':[0],'minutes':3,'note':'趁炖鸡翅的空当备料'},\n{'dish':a,'step':1,'at':3,'minutes':20,'handsOff':True},{'dish':a,'step':2,'at':23,'minutes':2,'handsOff':False},\n{'dish':b,'step':1,'at':19,'minutes':4,'handsOff':False},{'dish':b,'step':2,'at':23,'minutes':2,'handsOff':False}],\n'dishes':[{'dish':a,'start':3,'finish':25,'canWait':True},{'dish':b,'start':19,'finish':25,'canWait':False}]}\nprint(json.dumps(p,ensure_ascii=False))\n");fake.chmod(0o700)
+            with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
+            env={**os.environ,'KITCHEN_AGENT_HOME':home,'PORT':str(port),'KITCHEN_HERMES':str(fake)}
+            def cli(*args):
+                r=subprocess.run(['python3','pack-1-agent-orchestration/tools/kitchen_db.py',*args],env=env,cwd=ROOT,capture_output=True,text=True)
+                self.assertEqual(r.returncode,0,r.stdout+r.stderr)
+            subprocess.run(['python3','pack-1-agent-orchestration/schema/seed_recipes.py'],env=env,cwd=ROOT,check=True,capture_output=True)
+            for rid,name,titles in [('r1','可乐鸡翅',['处理鸡翅','炖鸡翅','收汁']),('r3','番茄炒蛋',['切番茄打蛋','炒番茄','鸡蛋回锅'])]:
+                cli('recipe','update',json.dumps({'id':rid,'title_json':{'zh':name},'emoji':'🍗' if rid=='r1' else '🍅','prep_list_json':[{'zh':titles[0]}],'anti_fail_json':{'zh':'注意火候'},'steps_json':[{'title':{'zh':t},'desc':{'zh':t}} for t in titles]},ensure_ascii=False))
+            server=subprocess.Popen([NODE,'pack-2-liveware-dashboard/server/liveware-server.mjs'],cwd=ROOT,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            try:
+                url=f'http://127.0.0.1:{port}'
+                for _ in range(200):
+                    try:urllib.request.urlopen(url+'/api/health',timeout=1);break
+                    except OSError:time.sleep(.05)
+                with sync_playwright() as pw:
+                    browser=pw.chromium.launch(headless=True,channel='chrome')
+                    page=browser.new_page(viewport={'width':390,'height':844},device_scale_factor=2,extra_http_headers={'x-clawchat-user-id':'order-time-test'})
+                    for rid in ['r1','r3']:self.assertEqual(page.request.post(url+'/api/plan',data={'recipe_id':rid}).status,201)
+                    served=os.environ.get('SIMMER_ACCEPTANCE_HTML')
+                    if served:page.route(url+'/',lambda route:route.fulfill(status=200,content_type='text/html; charset=utf-8',body=Path(served).read_bytes()))
+                    page.goto(url,wait_until='networkidle');page.wait_for_function("ready && state.cookSequence?.state==='ready'",timeout=20000)
+                    expected=['可乐鸡翅','番茄炒蛋','可乐鸡翅','番茄炒蛋','可乐鸡翅','番茄炒蛋']
+                    for overview in [False,True]:
+                        if overview:page.evaluate("openOrderCook('overview')")
+                        container=page.locator('#focus-cook-overlay' if overview else '.ticket-print').first
+                        rows=container.locator('[data-order-step]')
+                        self.assertEqual(rows.count(),6)
+                        for i,name in enumerate(expected):
+                            self.assertEqual(rows.nth(i).get_attribute('data-order-step'),str(i+1));self.assertIn(name,rows.nth(i).inner_text())
+                        import re
+                        self.assertEqual(re.findall(r'第 (\d+) 分钟',container.locator('[data-order-checklist]').inner_text()),['3','19','23'])
+                        artifacts=Path('/tmp/zk-tools/shots/order-time');artifacts.mkdir(parents=True,exist_ok=True)
+                        if overview:page.screenshot(path=str(artifacts/'2-overview.png'))
+                        else:
+                            style=page.add_style_tag(content='body{overflow:visible!important} #phone-shell{height:auto!important;overflow:visible!important} #app-scroll{overflow:visible!important;flex:none!important} #bottom-nav{display:none!important}')
+                            container.screenshot(path=str(artifacts/'1-whole-ticket.png'));style.evaluate('(el)=>el.remove()')
+                    self.assertEqual(page.evaluate('orderSequence().actions.map(a=>a.atMinute)'),[3,19,23,23])
+                    browser.close()
+            finally:server.terminate();server.wait(timeout=10)
+
     def test_agent_order_transition_replan_and_screenshots(self):
         with tempfile.TemporaryDirectory(prefix='simmer-agent-browser-') as home:
             h=Path(home)
