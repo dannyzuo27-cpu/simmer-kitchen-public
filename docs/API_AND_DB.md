@@ -587,3 +587,13 @@ hides on recovery. Pending writes alone use the syncing message.
 菜谱及出单 ID 快照，逐道调用既有 `POST /api/cook/finish`，发送
 `recipe_id`、去重的 `deductions` 和对应 `plan_id`。单道跟做也发送匹配的
 `plan_id`。服务端继续在原事务内结算，已完成的菜不会因刷新今晚出单而丢失进度。
+
+Whole-order presentation uses a single numbered checklist: each nonempty dish
+prep group followed by each existing cooking action, preserving scheduler order.
+Home shows compact menu tiles, first-step entry, phase groups and serving chips;
+overview reuses the checklist and attaches anti-failure notes to each dish's last
+action. Step mode includes prep navigation, progress and next-two-step previews.
+Presentation indexes map to original cooking action indexes; settlement payloads,
+open-order snapshots and scheduling rules are unchanged. Counts reflect actual
+recipe actions rather than an illustrative fixed step count. Checklist checkmarks
+are browser-only and never settle a dish or deduct stock.

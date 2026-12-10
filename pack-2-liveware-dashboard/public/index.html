@@ -876,7 +876,7 @@
             </div>
 
             <div class="thermal-ticket rounded-t-lg px-4 pt-5 pb-4 border-x border-t border-slate-200/80 space-y-3">
-              ${renderTonightMenu()}
+              ${wholeOrder ? '' : renderTonightMenu()}
               ${wholeOrder ? renderOrderTicket(sequence) : `
               ${orderSkipped(sequence)}
               <!-- 小票抬头 -->
@@ -1038,62 +1038,84 @@
     function orderDish(seq,id) { return seq.dishes.find(d=>d.recipeId===id); }
     function orderName(seq,id) { return cookLabel(orderDish(seq,id)?.recipe.title); }
     function orderSkipped(seq) { return seq.skipped.length?`<p class="text-xs text-amber-800">${state.lang==='zh'?`有 ${seq.skipped.length} 道菜缺少可用菜谱或步骤，未排入顺序，请补充。`:`${seq.skipped.length} dishes skipped: missing recipe or usable instructions. Please add details.`}</p>`:''; }
+    // Presentation-only list: preserve scheduler output and original cooking indexes.
+    function orderSteps(seq) {
+      const prep=seq.prep.filter(p=>p.steps.length).map(p=>({...p,isPrep:true,kind:p.handsOff?'prep-wait':'prep',step:{title:{zh:'备菜',en:'Prepare'},desc:{zh:'',en:''}},isLast:!orderDish(seq,p.recipeId).cooking.length}));
+      return [...prep,...seq.actions.map((a,actionIndex)=>({...a,actionIndex}))];
+    }
+    function orderStepText(seq,a) {
+      if(!a.isPrep)return cookLabel(a.step.title);
+      const r=orderDish(seq,a.recipeId).recipe;
+      return (Array.isArray(r.prepList)&&r.prepList.length?r.prepList:a.steps.map(s=>s.title)).map(cookLabel).filter(Boolean).join(state.lang==='zh'?'、':', ');
+    }
+    function orderPhase(seq,a) {
+      const zh=state.lang==='zh',starts=[...new Set(seq.actions.map(x=>orderDish(seq,x.recipeId).startAt))],start=orderDish(seq,a.recipeId).startAt;
+      if(a.isPrep)return {number:1,name:zh?'备菜 · 开火前':'Prep before cooking',time:''};
+      const i=starts.indexOf(start),time=zh?`第 ${start} 分钟`:`Minute ${start}`;
+      return {number:i+1+Number(seq.prep.some(p=>p.steps.length)),name:i===0?(zh?'开火':'Cook'):time,time:i===0?time:''};
+    }
+    function orderDuration(a) {
+      return a.minutes===null||a.minutes===undefined?'':`<span class="shrink-0 text-xs font-bold rounded-full px-2 py-1 ${a.kind==='hands-off'?'bg-emerald-100 text-emerald-800':a.kind==='prep-wait'?'bg-amber-200 text-amber-900':'bg-slate-100 text-slate-600'}">${cookMinutes(a.minutes)}</span>`;
+    }
     function orderWait(seq,a) {
       if(a.kind!=='hands-off')return '';
-      const zh=state.lang==='zh',next=a.during;
-      return `<p class="text-xs text-[#1F6F54] mt-1">${a.minutes!==null?(zh?`约 ${a.minutes} 分钟不用一直看火`:`About ${a.minutes} min hands-off`):(zh?'不用一直看火':'Hands-off')} → ${next?(zh?'接着做：':'Next: ')+orderName(seq,next.recipeId)+' · '+cookLabel(orderDish(seq,next.recipeId)?.recipe.steps[next.stepIndex]?.title):(zh?'准备装盘、核对下一道':'Prepare plates and check the next dish')}</p>`;
+      const zh=state.lang==='zh',steps=orderSteps(seq),idx=steps.findIndex(x=>!x.isPrep&&x.recipeId===a.during?.recipeId&&x.stepIndex===a.during?.stepIndex),next=steps[idx];
+      return `<p class="bg-emerald-50 text-emerald-800 rounded-lg px-3 py-2 text-sm font-semibold mt-2">${a.minutes!==null?(zh?`这 ${a.minutes} 分钟不用看火`:`Hands-off for ${a.minutes} min`):(zh?'不用一直看火':'Hands-off')}${next?(zh?`，接着做第 ${idx+1} 步 · `:`. Next: step ${idx+1} · `)+orderName(seq,next.recipeId)+' '+cookLabel(next.step.title):(zh?'，准备装盘':' · Prepare to serve')}</p>`;
     }
-    function orderFinish(seq) { return `<div class="text-xs leading-relaxed"><strong>${state.lang==='zh'?'出锅顺序':'Serving order'}</strong> · ${seq.finish.map(d=>`${orderName(seq,d.recipeId)} (${cookMinutes(d.finishAt)} · ${d.canWait?(state.lang==='zh'?'可以等':'Can wait'):(state.lang==='zh'?'出锅就上桌':'Serve immediately')})`).join(' → ')}</div>`; }
+    function orderFinish(seq) {
+      const zh=state.lang==='zh';return `<div class="flex flex-wrap items-center gap-2 border-t border-dashed border-slate-300 pt-3" data-order-serving><b class="text-sm">${zh?'出锅':'SERVING'}</b>${seq.finish.map(d=>`<span class="bg-white border border-slate-200 rounded-full px-2 py-1 text-xs font-semibold">${orderDish(seq,d.recipeId).recipe.emoji||'🍳'} ${cookMinutes(d.finishAt)}${d.canWait?(zh?' · 可以等':' · Can wait'):(zh?' · 出锅就上桌':' · Serve immediately')}</span>`).join('')}</div>`;
+    }
     function orderActionList(seq,interactive=false) {
-      return `<div class="space-y-3"><h3 class="text-sm font-bold">${state.lang==='zh'?'下锅动作':'Cooking order'}</h3>${seq.actions.map((a,i)=>`<div class="text-xs leading-relaxed break-words">${interactive?`<button onclick="selectOrderAction(${i})" class="w-full text-left py-2 press cursor-pointer">`:''}<span class="font-mono-tech text-[#B93A28]">${a.atMinute!==null?(state.lang==='zh'?`第 ${a.atMinute} 分钟`:`Minute ${a.atMinute}`):'↳'}</span> · <strong>${orderName(seq,a.recipeId)}</strong> · ${cookLabel(a.step.title)} ${state.orderDone?.[a.recipeId]&&interactive?'✓':''}${interactive?'</button>':''}${orderWait(seq,a)}</div>`).join('')}</div>`;
+      const steps=orderSteps(seq),zh=state.lang==='zh';let phase=0;
+      return `<div class="space-y-1" data-order-checklist>${steps.map((a,i)=>{
+        const p=orderPhase(seq,a),heading=phase!==p.number;phase=p.number;
+        const done=interactive&&state.orderDone?.[a.recipeId],checked=done||state.orderPrepChecked?.[a.recipeId+':'+(a.isPrep?'0':'action-'+a.actionIndex)],r=orderDish(seq,a.recipeId).recipe;
+        return `${heading?`<div class="flex items-center gap-2 pt-5 pb-2 text-sm font-bold"><span class="w-6 h-6 shrink-0 rounded-full bg-[#1E2022] text-white flex items-center justify-center">${p.number}</span><span>${p.name}</span><span class="ml-auto text-[#B93A28] text-xs font-mono-tech">${p.time}</span></div>`:''}<div class="border-b border-dashed border-slate-200 py-2" data-order-step="${i+1}"><div class="flex items-start gap-2 ${done?'text-slate-400 line-through':''}"><button aria-label="${zh?`完成第 ${i+1} 步`:`Complete step ${i+1}`}" aria-pressed="${!!checked}" onclick="toggleOrderPrep('${a.recipeId}',${a.isPrep?'0':"'action-"+a.actionIndex+"'"})" class="mt-1 w-5 h-5 shrink-0 rounded-full border ${checked?'bg-[#1F6F54] border-[#1F6F54] text-white':'border-slate-400 text-transparent'} cursor-pointer">✓</button><button onclick="${interactive?'selectOrderStep':'openOrderStep'}(${i})" class="flex flex-1 min-w-0 items-start gap-2 text-left cursor-pointer"><span class="text-xs font-mono-tech font-bold text-[#B93A28] pt-1">${i+1}</span><span>${r.emoji||'🍳'}${done?' ✓':''}</span><span class="flex-1 min-w-0 ${interactive?'text-base':'text-sm'} leading-relaxed"><b>${orderName(seq,a.recipeId)}</b> ${orderStepText(seq,a)}</span>${orderDuration(a)}</button></div>${orderWait(seq,a)}${interactive&&a.isLast&&cookLabel(r.antiFail)?`<p class="text-xs text-[#B93A28] mt-2">🛑 ${cookLabel(r.antiFail)}</p>`:''}</div>`;
+      }).join('')}</div>`;
     }
-    function orderPrep(seq,interactive=false) {
-      const zh=state.lang==='zh';
-      return `<div class="space-y-3"><h3 class="text-sm font-bold">${zh?'备菜（开火前）':'Prep before cooking'}</h3>${seq.prep.map(p=>{const r=orderDish(seq,p.recipeId).recipe,items=Array.isArray(r.prepList)&&r.prepList.length?r.prepList:p.steps.map(s=>({zh:s.title.zh+' · '+s.desc.zh,en:s.title.en+' · '+s.desc.en}));return `<div class="text-xs leading-relaxed break-words"><strong>${orderName(seq,p.recipeId)}</strong>${p.handsOff?` · ${zh?'先腌上 / 浸泡':'Marinate / soak first'}${p.minutes!==null?' · '+(zh?'约 ':'About ')+cookMinutes(p.minutes):''}`:''}${interactive?items.map((item,i)=>{const key=p.recipeId+':'+i;return `<button onclick="toggleOrderPrep('${p.recipeId}',${i})" class="block w-full text-left py-2 cursor-pointer">${state.orderPrepChecked?.[key]?'☑':'□'} ${cookLabel(item)}</button>`;}).join(''):`<p>${p.steps.map(s=>cookLabel(s.title)).join(' · ') || (zh?'核对食材、准备器具':'Check ingredients and utensils')}</p>`}</div>`;}).join('')}</div>`;
-    }
+    function orderPrep(seq,interactive=false) { return ''; }
     function renderOrderTicket(seq) {
-      const zh=state.lang==='zh';return `<h2 class="text-base font-extrabold">${zh?'今晚整单':'Tonight’s full order'}</h2><div class="font-mono-tech text-xs">ORDER · ⏱ ${zh?'约 ': 'About '}${cookMinutes(seq.totalMinutes)} · ${seq.dishes.length} ${zh?'道菜':'dishes'}${seq.dishes.some(d=>d.estimated)?(zh?' · 含估算时长':' · Includes estimated durations'):''}</div><p class="text-xs text-slate-600">${zh?'按步骤文字估排，请结合火候调整；未计灶眼数量。':'Estimated from instructions; adjust to doneness and available burners.'}</p>${seq.dishes.map(d=>`<div class="text-xs py-1 flex items-center gap-2"><span>${assetImage(d.recipe,'dish')}</span><span>${cookLabel(d.recipe.title)} · ${cookMinutes(d.totalMinutes)} · ${zh?`第 ${d.startAt} 分钟下锅`:`Start at minute ${d.startAt}`}</span></div>`).join('')}${orderPrep(seq)}${orderActionList(seq)}${orderFinish(seq)}${orderSkipped(seq)}<button onclick="openOrderCook('overview')" class="w-full py-3 rounded-lg bg-[#1E2022] text-white text-sm font-bold press cursor-pointer">🔥 ${zh?'整单跟做 →':'COOK FULL ORDER →'}</button><button onclick="addMissingToShop()" class="w-full py-2 text-[#B93A28] text-xs font-bold cursor-pointer">${zh?'+ 整单缺料一键加购':'+ SHOP ALL MISSING INGREDIENTS'}</button>`;
+      const zh=state.lang==='zh',steps=orderSteps(seq),first=steps[0];
+      return `<div class="flex justify-between items-start gap-2"><div class="min-w-0"><div class="text-[10px] font-mono-tech text-slate-500">ORDER · ${zh?'今晚整单':'TONIGHT'}</div><h2 class="text-xl font-extrabold">${zh?'今晚整单':'Tonight’s full order'}</h2></div><div class="text-right shrink-0"><div><b class="text-3xl font-mono-tech">${seq.totalMinutes}</b> <span class="text-xs">${zh?'分钟':'min'}</span></div><p class="text-xs text-slate-600">${seq.dishes.length} ${zh?'道菜':'dishes'} · ${steps.length} ${zh?'步':'steps'}</p>${seq.dishes.some(d=>d.estimated)?`<p class="text-xs text-slate-500">${zh?'含估算':'estimated'}</p>`:''}</div></div>
+      <div class="grid grid-cols-3 gap-2" data-order-tiles>${seq.dishes.map(d=>`<div class="relative min-w-0 rounded-xl border ${d.startAt===0?'border-[#1E2022]':'border-slate-200'} bg-white p-2 pt-3"><button aria-label="${zh?'移出今晚出单':'Remove from menu'}" onclick="removePlan('${d.planId}')" class="absolute right-0 top-0 px-2 py-1 text-slate-500 cursor-pointer">×</button><div class="text-2xl">${d.recipe.emoji||'🍳'}</div><div class="truncate text-sm font-bold mt-1">${orderName(seq,d.recipeId)}</div><div class="mt-1 text-xs font-bold ${d.startAt===0?'inline-block bg-[#1E2022] text-white rounded px-1 py-0.5':'text-[#B93A28]'}">${d.startAt===0?(zh?'现在下锅':'Start now'):(zh?`第 ${d.startAt} 分钟下锅`:`Start at minute ${d.startAt}`)}</div><p class="text-xs text-slate-500 mt-1">${cookMinutes(d.totalMinutes)}</p></div>`).join('')}</div>
+      <button onclick="openPlanPicker()" class="w-full border border-dashed border-slate-300 rounded-lg py-2 text-xs font-bold cursor-pointer">${zh?'+ 从菜谱本加菜':'+ Choose from cookbook'}</button>
+      ${first?`<button onclick="openOrderStep(0)" class="w-full text-left rounded-xl bg-amber-100 p-3 cursor-pointer"><div class="text-xs font-bold text-amber-800">${zh?'现在先做':'DO THIS FIRST'}</div><div class="flex items-center gap-2 mt-1"><span class="flex-1 min-w-0 text-base font-bold text-amber-950">${orderDish(seq,first.recipeId).recipe.emoji||'🍳'} ${orderName(seq,first.recipeId)} ${orderStepText(seq,first)}</span>${orderDuration(first)}<span class="text-xs font-bold text-amber-900 shrink-0">${zh?'开始 →':'Start →'}</span></div></button>`:''}
+      ${orderActionList(seq)}${orderFinish(seq)}${orderSkipped(seq)}<button onclick="openOrderCook('overview')" class="min-h-12 w-full py-3 rounded-xl bg-[#1E2022] text-white text-base font-bold press cursor-pointer">🔥 ${zh?'开始跟做':'Start cooking'}</button><button onclick="addMissingToShop()" class="w-full py-2 text-[#B93A28] text-xs font-bold cursor-pointer">${zh?'+ 整单缺料一键加购':'+ SHOP ALL MISSING INGREDIENTS'}</button><p class="text-[10px] text-slate-500 text-center">${zh?'按步骤文字估排，请结合火候调整；未计灶眼数量。':'Estimated from instructions; adjust to doneness and available burners.'}</p>`;
+    }
+    function selectOrderStep(index) {
+      const steps=orderSteps(orderSequence()),a=steps[index];if(!a||state.orderDone?.[a.recipeId])return;
+      if(!a.isPrep){selectOrderAction(a.actionIndex);return;}
+      state.orderPrepFocus=index;state.cookView='step';if(!state.timerOn)state.orderTimerAction=null;renderFocusCook();
     }
     function selectOrderAction(index) {
       const seq=orderSequence();if(!seq.actions[index] || state.orderDone?.[seq.actions[index].recipeId])return;
-      state.orderActionIdx=index;state.cookView='step';
+      state.orderPrepFocus=null;state.orderActionIdx=index;state.cookView='step';
       if(!state.timerOn){state.orderTimerAction=null;}
       renderFocusCook();
     }
     function moveOrderAction(delta) {
-      const seq=orderSequence();let i=state.orderActionIdx+delta;
-      while(i>=0&&i<seq.actions.length&&state.orderDone[seq.actions[i].recipeId])i+=delta;
-      if(i<0){state.cookView='overview';renderFocusCook();}else if(i<seq.actions.length)selectOrderAction(i);
+      const seq=orderSequence(),steps=orderSteps(seq);let i=Number.isInteger(state.orderPrepFocus)?state.orderPrepFocus:steps.findIndex(a=>a.actionIndex===state.orderActionIdx);
+      if(delta>0&&steps[i]){const current=steps[i];state.orderPrepChecked[current.recipeId+':'+(current.isPrep?'0':'action-'+current.actionIndex)]=true;}
+      i+=delta;while(i>=0&&i<steps.length&&state.orderDone[steps[i].recipeId])i+=delta;
+      if(i<0){state.cookView='overview';renderFocusCook();}else if(i<steps.length)selectOrderStep(i);
     }
-    function toggleOrderPrep(id,index) { const key=id+':'+index;state.orderPrepChecked[key]=!state.orderPrepChecked[key];renderFocusCook(); }
+    function toggleOrderPrep(id,index) { state.orderPrepChecked ||= {};const key=id+':'+index;state.orderPrepChecked[key]=!state.orderPrepChecked[key];if(state.cookScope==='order'&&!document.getElementById('focus-cook-overlay').classList.contains('hidden'))renderFocusCook();else renderBody(); }
     function renderOrderCook() {
-      const seq=orderSequence(),zh=state.lang==='zh';
-      let a=seq.actions[state.orderActionIdx];
-      if(!a||state.orderDone[a.recipeId]){state.orderActionIdx=seq.actions.findIndex(x=>!state.orderDone[x.recipeId]);a=seq.actions[state.orderActionIdx];}
-      if(!a){const remaining=seq.dishes.find(d=>!state.orderDone[d.recipeId]);if(!remaining)return;state.cookView='overview';a={recipeId:remaining.recipeId,stepIndex:0};}
-      state.activeCookRecipeId=a.recipeId;state.focusStepIdx=a.stepIndex;
-      if(!state.timerOn&&state.orderTimerAction!==state.orderActionIdx){state.timerSec=(a.minutes||0)*60;state.orderTimerAction=state.orderActionIdx;}
+      const seq=orderSequence(),zh=state.lang==='zh',steps=orderSteps(seq);
+      let a=Number.isInteger(state.orderPrepFocus)?steps[state.orderPrepFocus]:steps.find(x=>!x.isPrep&&x.actionIndex===state.orderActionIdx);
+      if(!a||state.orderDone[a.recipeId]){a=steps.find(x=>!x.isPrep&&!state.orderDone[x.recipeId])||steps.find(x=>!state.orderDone[x.recipeId]);state.orderPrepFocus=a?.isPrep?steps.indexOf(a):null;if(a&&!a.isPrep)state.orderActionIdx=a.actionIndex;}
+      if(!a)return;
+      const idx=steps.indexOf(a),phase=orderPhase(seq,a),r=orderDish(seq,a.recipeId).recipe;
+      state.activeCookRecipeId=a.recipeId;state.focusStepIdx=a.isPrep?0:a.stepIndex;
+      const timerKey=a.isPrep?'prep:'+idx:a.actionIndex;
+      if(!state.timerOn&&state.orderTimerAction!==timerKey){state.timerSec=(a.minutes||0)*60;state.orderTimerAction=timerKey;}
       const tStr=`${String(Math.floor(state.timerSec/60)).padStart(2,'0')}:${String(state.timerSec%60).padStart(2,'0')}`;
-      const btn='py-3 px-3 rounded-lg bg-[#1E2022] text-white text-xs font-bold press cursor-pointer';
-      document.getElementById('focus-cook-overlay').innerHTML=`<div class="shrink-0 px-4 pt-4 pb-3 border-b border-dashed border-slate-300 space-y-3">
-        <div class="flex items-center gap-2">
-        <button onclick="closeFocusCook()" class="p-2 cursor-pointer">✕</button>
-        <div class="flex-1 min-w-0 text-center text-sm font-bold">${zh?'今晚整单':'Tonight’s full order'} · ${seq.dishes.length} ${zh?'道':'dishes'}<p class="text-xs">${zh?'已出锅':'Served'} ${seq.dishes.filter(d=>state.orderDone[d.recipeId]).length}/${seq.dishes.length}</p>
-        </div>
-        <button onclick="openSos()" class="text-xs text-[#B93A28] cursor-pointer">🆘 ${zh?'急救':'SOS'}</button>${state.timerOn?`<span id="mini-header-timer" class="lcd-panel text-xs p-1 text-[#D9F99D]">${tStr}</span>`:''}</div>
-        <div class="grid grid-cols-2 gap-2">
-        <button onclick="state.cookView='overview';renderFocusCook()" class="${btn} ${state.cookView==='overview'?'':'opacity-60'}">01 ${zh?'全局总览':'OVERVIEW'}</button>
-        <button onclick="state.cookView='step';renderFocusCook()" class="${btn} ${state.cookView==='step'?'':'opacity-60'}">02 ${zh?'整单跟做':'COOK ORDER'} (${state.orderActionIdx+1}/${seq.actions.length})</button>
-        </div>
-        </div>
-        <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4 space-y-5 break-words">${state.cookView==='overview'?`${orderPrep(seq,true)}${orderActionList(seq,true)}${orderFinish(seq)}${seq.dishes.map(d=>cookLabel(d.recipe.antiFail)?`<p class="stamp-red !text-[#B93A28] rounded-lg p-3 text-xs">🛑 ${cookLabel(d.recipe.title)} · ${cookLabel(d.recipe.antiFail)}</p>`:'').join('')}${orderSkipped(seq)}${seq.dishes.filter(d=>!d.cooking.length&&!state.orderDone[d.recipeId]).map(d=>`<button onclick="finishOrderDish('${d.recipeId}')" class="${btn} w-full">📸 ${cookLabel(d.recipe.title)} · ${zh?'备菜完成 · 扣库存':'Prep complete · Update stock'}</button>`).join('')}<button onclick="selectOrderAction(${state.orderActionIdx})" class="${btn} w-full">🔥 ${zh?'备料确认完毕 · 整单跟做 →':'ALL SET · COOK FULL ORDER →'}</button>`:`<div class="text-sm font-bold">${orderDish(seq,a.recipeId).recipe.emoji||'🍳'} ${orderName(seq,a.recipeId)}</div>
-        <span class="stamp-red !text-[#B93A28] text-xs px-2 py-1 rounded">${cookLabel(a.step.badge)}</span>
-        <h2 class="text-xl font-extrabold">${cookLabel(a.step.title)}</h2>
-        <p class="text-sm leading-relaxed">${cookLabel(a.step.desc)}</p>${orderWait(seq,a)}${cookLabel(a.step.tip)?`<p class="bg-slate-100 p-3 rounded-lg text-xs">${cookLabel(a.step.tip)}</p>`:''}${a.minutes!==null?`<div class="lcd-panel rounded-xl p-4 flex justify-between items-center text-white">
-        <span id="focus-timer" class="font-mono-tech text-2xl text-[#D9F99D]">${tStr}</span>
-        <button onclick="toggleTimer()" class="${btn}">${state.timerOn?(zh?'⏸ 暂停':'PAUSE'):(zh?'▶ 开始计时':'START')}</button>
-        </div>`:''}<div class="grid grid-cols-3 gap-2 pt-5">
-        <button onclick="moveOrderAction(-1)" class="${btn}">${zh?'上一步':'PREV'}</button>${a.isLast?`<button onclick="finishOrderDish('${a.recipeId}')" class="${btn} col-span-2" ${pending?'disabled':''}>📸 ${zh?`「${orderName(seq,a.recipeId)}」出锅 · 扣库存`:`Serve ${orderName(seq,a.recipeId)} · Update stock`}</button>`:`<button onclick="moveOrderAction(1)" class="${btn} col-span-2">${zh?'下一步 →':'NEXT →'}</button>`}</div>`}</div>`;
+      const btn='min-h-12 py-3 px-3 rounded-xl bg-[#1E2022] text-white text-sm font-bold press cursor-pointer';
+      const tab=active=>active?btn:'min-h-12 py-3 px-2 rounded-xl border border-slate-300 bg-transparent text-slate-600 text-sm font-bold cursor-pointer';
+      const next=steps.slice(idx+1).map((x,j)=>({...x,number:idx+j+2})).filter(x=>!state.orderDone[x.recipeId]).slice(0,2);
+      document.getElementById('focus-cook-overlay').innerHTML=`<div class="shrink-0 px-4 pt-4 pb-3 border-b border-dashed border-slate-300 space-y-3"><div class="flex items-center gap-2"><button onclick="closeFocusCook()" class="p-2 cursor-pointer">✕</button><div class="flex-1 min-w-0 text-center"><b class="text-lg">${zh?'今晚整单':'Tonight’s full order'}</b><p class="text-xs text-slate-600">${zh?'已出锅':'Served'} ${seq.dishes.filter(d=>state.orderDone[d.recipeId]).length}/${seq.dishes.length} · <b class="text-2xl text-[#1E2022]">${seq.totalMinutes}</b> ${zh?'分钟':'min'}</p></div><button onclick="openSos()" class="text-xs text-[#B93A28] cursor-pointer">🆘 ${zh?'急救':'SOS'}</button>${state.timerOn?`<span id="mini-header-timer" class="lcd-panel text-xs p-1 text-[#D9F99D]">${tStr}</span>`:''}</div><div class="grid grid-cols-2 gap-2"><button onclick="state.cookView='overview';renderFocusCook()" class="${tab(state.cookView==='overview')}">01 ${zh?'全局总览':'OVERVIEW'}</button><button onclick="state.cookView='step';renderFocusCook()" class="${tab(state.cookView==='step')}">02 ${zh?'整单跟做':'COOK ORDER'}</button></div>${state.cookView==='step'?`<div class="flex gap-1" data-order-progress>${steps.map((s,i)=>`<span class="h-1.5 flex-1 rounded-full ${i===idx?'bg-[#B93A28]':state.orderDone[s.recipeId]||state.orderPrepChecked?.[s.recipeId+':'+(s.isPrep?'0':'action-'+s.actionIndex)]?'bg-[#1E2022]':'bg-slate-200'}"></span>`).join('')}</div><p class="text-xs font-mono-tech text-slate-600">${zh?`第 ${idx+1} 步 / 共 ${steps.length} 步`:`Step ${idx+1} of ${steps.length}`} · ${phase.number} ${phase.name}${phase.time?' · '+phase.time:''}</p>`:''}</div>
+      <div class="min-h-0 flex-1 overflow-y-auto px-5 py-4 space-y-5 break-words">${state.cookView==='overview'?`${orderActionList(seq,true)}${orderFinish(seq)}${orderSkipped(seq)}`:`<div class="font-bold text-base">${r.emoji||'🍳'} ${orderName(seq,a.recipeId)}</div><h2 class="text-2xl font-extrabold">${a.isPrep?a.steps.map(s=>cookLabel(s.title)).join(' · '):cookLabel(a.step.title)}</h2><p class="text-base leading-relaxed">${a.isPrep?a.steps.map(s=>cookLabel(s.desc)).join(' '):cookLabel(a.step.desc)}</p>${orderWait(seq,a)}${cookLabel(a.step.tip)?`<p class="bg-slate-100 p-3 rounded-lg text-sm">${cookLabel(a.step.tip)}</p>`:''}${a.minutes!==null&&a.minutes!==undefined?`<div class="lcd-panel rounded-xl p-4 flex justify-between items-center text-white"><span id="focus-timer" class="font-mono-tech text-2xl text-[#D9F99D]">${tStr}</span><button onclick="toggleTimer()" class="${btn}">${state.timerOn?(zh?'⏸ 暂停':'PAUSE'):(zh?'▶ 开始计时':'START')}</button></div>`:''}${a.isLast&&cookLabel(r.antiFail)?`<p class="text-sm text-[#B93A28]">🛑 ${cookLabel(r.antiFail)}</p>`:''}<div class="rounded-xl border border-slate-200 p-3"><h3 class="text-xs font-bold text-slate-500">${zh?'接下来':'UP NEXT'}</h3>${next.length?next.map(x=>`<button onclick="selectOrderStep(${x.number-1})" class="block text-left w-full py-3 border-b border-dashed border-slate-200 text-sm cursor-pointer"><span class="text-[#B93A28] font-mono-tech">${x.number}</span> ${orderDish(seq,x.recipeId).recipe.emoji||'🍳'} <b>${orderName(seq,x.recipeId)}</b> ${orderStepText(seq,x)}</button>`).join(''):`<p class="text-sm pt-2">${zh?'准备装盘，出锅就上桌。':'Plate up and serve while hot.'}</p>`}</div>`}</div>
+      <div class="shrink-0 border-t border-slate-200 bg-[#FDFBF7] p-4">${state.cookView==='overview'?`<button onclick="selectOrderStep(${idx})" class="${btn} w-full">🔥 ${zh?'备料确认完毕 · 整单跟做 →':'ALL SET · COOK FULL ORDER →'}</button>`:`<div class="grid grid-cols-3 gap-2"><button onclick="moveOrderAction(-1)" class="${btn}">${zh?'上一步':'PREV'}</button>${a.isLast?`<button onclick="finishOrderDish('${a.recipeId}')" class="${btn} col-span-2" ${pending?'disabled':''}>📸 ${zh?`「${orderName(seq,a.recipeId)}」出锅 · 扣库存`:`Serve ${orderName(seq,a.recipeId)} · Update stock`}</button>`:`<button onclick="moveOrderAction(1)" class="${btn} col-span-2">${zh?'下一步 →':'NEXT →'}</button>`}</div>`}</div>`;
     }
 
     function renderTonightMenu() {

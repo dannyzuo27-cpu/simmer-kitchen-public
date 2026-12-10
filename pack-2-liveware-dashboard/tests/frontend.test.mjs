@@ -119,7 +119,7 @@ test('shopping parses counts/specifications and stepper PATCH never drops below 
 test('tonight menu renders multiple courses and missing amounts aggregate across dishes',async()=>{
  const a=await app();
  a.run("state.todayPlan=[{id:'plan1',recipe_id:'r1',note:''},{id:'plan2',recipe_id:'r6',note:''}];renderBody()");
- assert.match(a.element('app-scroll').innerHTML,/TONIGHT.S MENU/);assert.match(a.element('app-scroll').innerHTML,/removePlan\('plan1'\)/);
+ assert.match(a.element('app-scroll').innerHTML,/今晚整单/);assert.match(a.element('app-scroll').innerHTML,/removePlan\('plan1'\)/);
  a.run("addMissingToShop('r1')");await tick();
  const posts=a.requests.filter(x=>x[0]==='/api/shop').map(x=>JSON.parse(x[1].body));
  assert.equal(posts.filter(x=>x.canonical_key==='番茄').length,1);assert.equal(posts.find(x=>x.canonical_key==='番茄').qty_text,'4个');
@@ -315,7 +315,7 @@ test('order sequence acceptance r4 r1 r3 is deterministic across languages',asyn
 test('tonight order ticket replaces recommendation for two schedulable dishes',async()=>{
  const a=await app();a.run("state.todayPlan=['r4','r1','r3'].map(id=>({id:'p_'+id,recipe_id:id}));renderBody()");
  const ticket=a.element('app-scroll').innerHTML;
- assert.match(ticket,/今晚整单/);assert.match(ticket,/备菜（开火前）/);assert.match(ticket,/下锅动作/);assert.match(ticket,/openOrderCook/);assert.doesNotMatch(ticket,/shuffleDinner\(\)/);
+ assert.match(ticket,/今晚整单/);assert.match(ticket,/备菜 · 开火前/);assert.match(ticket,/现在先做/);assert.match(ticket,/openOrderCook/);assert.doesNotMatch(ticket,/shuffleDinner\(\)/);
  a.run("state.todayPlan.length=1;renderBody()");assert.match(a.element('app-scroll').innerHTML,/shuffleDinner\(\)/);
  a.run("state.courseMode='dessert';state.recipes=state.recipes.filter(r=>r.category==='main');state.todayPlan=['r4','r1'].map(id=>({id:'p_'+id,recipe_id:id}));renderBody()");assert.match(a.element('app-scroll').innerHTML,/今晚整单/);
 });
@@ -360,4 +360,28 @@ test('order settlement sends plan and deductions, prevents duplicates, keeps rem
 test('failed order settlement preserves state and single dish settlement includes plan_id',async()=>{
  const a=await app();a.run("state.todayPlan=['r4','r1'].map(id=>({id:'p_'+id,recipe_id:id}));openOrderCook()");a.fail();await a.run("finishOrderDish('r4')");assert.equal(a.run('Object.keys(state.orderDone).length'),0);assert.equal(a.run('state.todayPlan.length'),2);assert.match(a.element('toast-slot').innerHTML,/出锅失败/);
  const b=await app();b.run("state.todayPlan=[{id:'plan_r1',recipe_id:'r1'}];openFocusCook('r1');finishCooking()");await tick();assert.equal(JSON.parse(b.requests.find(x=>x[0]==='/api/cook/finish')[1].body).plan_id,'plan_r1');
+});
+
+test('numbered ticket and shared overview expose every real step and direct entry',async()=>{
+ const a=await app();a.run("state.todayPlan=['r4','r1','r3'].map(id=>({id:'p_'+id,recipe_id:id}));renderBody()");
+ const ticket=a.element('app-scroll').innerHTML;
+ assert.match(ticket,/3 道菜 · 9 步/);assert.match(ticket,/现在先做/);assert.match(ticket,/第 8 分钟下锅/);
+ assert.equal((ticket.match(/现在下锅/g)||[]).length,2);
+ assert.equal((ticket.match(/aria-label="移出今晚出单"/g)||[]).length,3);
+ assert.deepEqual([...ticket.matchAll(/data-order-step="(\d+)"/g)].map(m=>Number(m[1])),[1,2,3,4,5,6,7,8,9]);
+ assert.doesNotMatch(ticket,/↳/);assert.ok(!ticket.includes(a.run("cookLabel(state.recipes.find(r=>r.id==='r4').steps[2].desc)")));
+ assert.match(ticket,/这 5 分钟不用看火，接着做第 6 步/);
+ a.run('openOrderStep(0)');assert.equal(a.run('state.activeCookRecipeId'),'r3');assert.match(a.element('focus-cook-overlay').innerHTML,/第 1 步 \/ 共 9 步/);
+ for(let i=0;i<9;i++){a.run(`selectOrderStep(${i})`);assert.match(a.element('focus-cook-overlay').innerHTML,new RegExp(`第 ${i+1} 步 / 共 9 步`));}
+ let focus=a.element('focus-cook-overlay').innerHTML;assert.match(focus,/data-order-progress/);assert.match(focus,/接下来/);
+ a.run("state.cookView='overview';renderFocusCook()");focus=a.element('focus-cook-overlay').innerHTML;
+ assert.doesNotMatch(focus,/opacity-60/);assert.ok(focus.indexOf('🛑')>focus.indexOf('data-order-step="5"'));assert.ok(focus.indexOf('🛑')<focus.indexOf('data-order-step="6"'));
+ a.run("state.lang='en';renderBody();selectOrderStep(4)");assert.match(a.element('app-scroll').innerHTML,/DO THIS FIRST/);assert.match(a.element('focus-cook-overlay').innerHTML,/Step 5 of 9/);assert.match(a.element('focus-cook-overlay').innerHTML,/Hands-off for 5 min/);
+});
+
+test('order progress reflects completion and forward navigation, not direct jumps',async()=>{
+ const a=await app();a.run("state.todayPlan=['r4','r1','r3'].map(id=>({id:'p_'+id,recipe_id:id}));openOrderStep(8)");
+ const progress=()=>a.element('focus-cook-overlay').innerHTML.split('data-order-progress>')[1].split('</div>')[0];
+ assert.doesNotMatch(progress(),/bg-\[#1E2022\]/);
+ a.run('selectOrderStep(0);moveOrderAction(1)');assert.equal(a.run("state.orderPrepChecked['r3:0']"),true);assert.match(progress(),/bg-\[#1E2022\]/);
 });

@@ -25,7 +25,7 @@ function escapedTree(value) {
 }
 // Escape at the rendering boundary; retain original text in state and API payloads.
 let rendering = 0;
-for (const name of ['renderHeader','renderToday','renderFridge','renderRecipes','renderShop','buildFridgeListHtml','buildFridgeNotesHtml','buildRecipeListHtml','renderFocusCook','selectOrderAction','moveOrderAction','toggleOrderPrep','applyFestivalChrome','openSheet']) {
+for (const name of ['renderHeader','renderToday','renderFridge','renderRecipes','renderShop','buildFridgeListHtml','buildFridgeNotesHtml','buildRecipeListHtml','renderFocusCook','selectOrderStep','selectOrderAction','moveOrderAction','toggleOrderPrep','applyFestivalChrome','openSheet']) {
   const original = window[name];
   window[name] = function (...args) {
     if (name === 'openSheet') currentSheet = args;
@@ -169,6 +169,7 @@ function openOrderCook(mode='overview') {
  closeSheet();
  // IDs retain menu membership across settlement; recipe fallback survives a refresh.
  state.orderDishes=state.todayPlan.map(p=>({planId:p.id,recipeId:p.recipe_id,recipe:clone(state.recipes.find(r=>r.id===p.recipe_id)||p.recipe||null)}));
+ state.orderPrepFocus=null;
  state.cookScope='order';state.orderActionIdx=0;state.orderPrepChecked={};state.orderDone={};state.orderTimerAction=null;
  if(state.timerOn){clearInterval(state.timerRef);state.timerOn=false;}
  state.cookView=mode;
@@ -422,3 +423,6 @@ function retryInitialLoad(){
 }
 try{render();}catch{showLoadNotice();}
 void retryInitialLoad();
+
+// Snapshot original records first; selectOrderStep owns the escaped render boundary.
+function openOrderStep(index) { openOrderCook('step');if(state.cookScope==='order')selectOrderStep(index); }
