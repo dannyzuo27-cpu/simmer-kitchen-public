@@ -25,12 +25,12 @@ function escapedTree(value) {
 }
 // Escape at the rendering boundary; retain original text in state and API payloads.
 let rendering = 0;
-for (const name of ['renderHeader','renderToday','renderFridge','renderRecipes','renderShop','buildFridgeListHtml','buildFridgeNotesHtml','buildRecipeListHtml','renderFocusCook','applyFestivalChrome','openSheet']) {
+for (const name of ['renderHeader','renderToday','renderFridge','renderRecipes','renderShop','buildFridgeListHtml','buildFridgeNotesHtml','buildRecipeListHtml','renderFocusCook','selectOrderAction','moveOrderAction','toggleOrderPrep','applyFestivalChrome','openSheet']) {
   const original = window[name];
   window[name] = function (...args) {
     if (name === 'openSheet') currentSheet = args;
     if (rendering) return original.apply(this,args);
-    const keys = ['kitchenName','diners','fridge','recipes','shop','polaroids','notes','fridgeSearch','recipeSearch','todayPlan','viewer_user_id'];
+    const keys = ['kitchenName','diners','fridge','recipes','shop','polaroids','notes','fridgeSearch','recipeSearch','todayPlan','orderDishes','viewer_user_id'];
     const originals = Object.fromEntries(keys.map(k => [k,state[k]]));
     rendering++;
     try { keys.forEach(k => state[k] = escapedTree(state[k])); return original.apply(this,args); }
@@ -154,9 +154,46 @@ function dietaryStatus(card) {
 wrapMutation('restockShop',(a)=>[['shop/restock','POST',{ids:a.shop.filter(x=>x.done).map(x=>x.id)}]],true);
 wrapMutation('finishCooking',(a)=> {
   const recipe=a.recipes.find(r=>r.id===state.activeCookRecipeId);
-  const deducted=new Map();for(const ingredient of recipe.ingredients){const f=a.fridge.find(f=>f.level>0&&ingredientMatches(f,ingredient));if(f)deducted.set(f.id,{id:f.id,levels:1});}
-  return [['cook/finish','POST',{recipe_id:recipe.id,deductions:[...deducted.values()]}]];
+  return [['cook/finish','POST',cookFinishBody(recipe,a.fridge,state.todayPlan.find(p=>p.recipe_id===recipe.id)?.id)]];
 },true);
+// Shared settlement payload; stock is deducted once per matching inventory row.
+function cookFinishBody(recipe,fridge,planId) {
+ const deducted=new Map();
+ for(const ingredient of recipe.ingredients||[]){const f=fridge.find(f=>f.level>0&&ingredientMatches(f,ingredient));if(f)deducted.set(f.id,{id:f.id,levels:1});}
+ return {recipe_id:recipe.id,deductions:[...deducted.values()],...(planId?{plan_id:planId}:{})};
+}
+function openOrderCook(mode='overview') {
+ const seq=tonightSequence();
+ if(!seq.dishes.length){showToast(state.lang==='zh'?'请先加菜并补充可用步骤':'Add dishes with usable instructions first');return;}
+ if(seq.dishes.length===1){openFocusCook(seq.dishes[0].recipeId,mode);return;}
+ closeSheet();
+ // IDs retain menu membership across settlement; recipe fallback survives a refresh.
+ state.orderDishes=state.todayPlan.map(p=>({planId:p.id,recipeId:p.recipe_id,recipe:clone(state.recipes.find(r=>r.id===p.recipe_id)||p.recipe||null)}));
+ state.cookScope='order';state.orderActionIdx=0;state.orderPrepChecked={};state.orderDone={};state.orderTimerAction=null;
+ if(state.timerOn){clearInterval(state.timerRef);state.timerOn=false;}
+ state.cookView=mode;
+ document.getElementById('focus-cook-overlay').classList.remove('hidden');renderFocusCook();
+}
+async function finishOrderDish(recipeId) {
+ if(state.cookScope!=='order'||state.orderDone?.[recipeId]||!canMutate())return;
+ const seq=orderSequence(),dish=seq.dishes.find(d=>d.recipeId===recipeId);
+ if(!dish)return;
+ pending=true;
+ try {
+   await api('cook/finish','POST',cookFinishBody(dish.recipe,state.fridge,dish.planId));
+   state.orderDone[recipeId]=true;
+   if(state.timerOn){clearInterval(state.timerRef);state.timerOn=false;}
+   state.orderTimerAction=null;
+   const left=seq.dishes.filter(d=>!state.orderDone[d.recipeId]).length;
+   if(!left){closeFocusCook();state.tab='today';}
+   else renderFocusCook();
+   // Settlement is committed even if the subsequent read fails: never resubmit it.
+   try {await hydrate();} catch(error){showToast((state.lang==='zh'?'出锅已保存，刷新失败：':'Dish saved; refresh failed: ')+error.message);return;}
+   if(left)renderFocusCook();
+   showToast(left?(state.lang==='zh'?`「${dish.recipe.title.zh||dish.recipe.title.en}」已出锅，还剩 ${left} 道`:`${dish.recipe.title.en||dish.recipe.title.zh} served, ${left} dishes left`):(state.lang==='zh'?'整单完成，开饭啦 🎉':'Full order complete. Enjoy! 🎉'));
+ } catch(error){showToast((state.lang==='zh'?'出锅失败：':'Could not finish dish: ')+error.message);}
+ finally {pending=false;if(state.cookScope==='order'&&!document.getElementById('focus-cook-overlay').classList.contains('hidden'))renderFocusCook();}
+}
 // Resolve custom recipe ingredients by their normalized name as well as legacy IDs.
 function ingredientMatches(stock,ingredient) {
  const basic=basicSeasoning(ingredient);

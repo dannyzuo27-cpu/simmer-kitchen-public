@@ -572,3 +572,18 @@ do not prevent hydration. A separate inline watchdog shows a persistent reload
 notice after 4.5 seconds if `ready` is absent, uninitialized or false, even when
 the adapter script fails. Bootstrap failures show that notice immediately; it
 hides on recovery. Pending writes alone use the syncing message.
+
+### 整单出餐顺序（看板前端计算）
+
+今晚出单中至少两道菜具备可用步骤时，看板以 `buildCookSequence`
+纯函数生成备菜、下锅动作和出锅顺序，不落库、不新增接口。连续的开头备菜步骤
+先集中处理，腌制/浸泡优先；烹饪按总时长降序，同长时可等待的炖焖菜优先，
+再按主菜、出单顺序排序。现炒菜出锅时间逐道错开 3 分钟；有明确分钟数的
+等待动作会提示下一道菜。中英文步骤共同参与判断，界面语言不改变顺序。
+缺少可用步骤的菜逐道跳过并提示；缺少时长的菜按 15 分钟估算。
+
+该顺序仅知道每道菜总时长和步骤文字，不知道灶眼数量和每步实际时长，
+需要按火候调整。无法推算的动作时点不显示精确分钟。整单跟做保留打开时的
+菜谱及出单 ID 快照，逐道调用既有 `POST /api/cook/finish`，发送
+`recipe_id`、去重的 `deductions` 和对应 `plan_id`。单道跟做也发送匹配的
+`plan_id`。服务端继续在原事务内结算，已完成的菜不会因刷新今晚出单而丢失进度。

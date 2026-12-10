@@ -23,6 +23,7 @@ Recipe imports accept complete share text, validate the first HTTP(S) URL and ev
 SQLite state belongs outside Git (`KITCHEN_AGENT_HOME`, default `~/.kitchen-agent`). Never commit household data, credentials, approval receipts, SSH access files or generated release/media artifacts. The server trusts the authenticated gateway's identity header and binds only to loopback; do not expose it directly.
 
 Dashboard HTML responses automatically fingerprint all eight local scripts by served bytes.
+Order prep/cook sequencing is frontend-only; preserve its open-order snapshot and pass `plan_id` on per-dish settlement.
 Keep source script names unversioned; never hand-maintain versions. See `ops/README.md`
 for the immutable public-edge cache and safe deployment order.
 

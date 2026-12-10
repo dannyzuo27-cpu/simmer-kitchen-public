@@ -77,6 +77,87 @@ class DashboardBrowserTests(unittest.TestCase):
             finally:
                 server.terminate();server.wait(timeout=10)
 
+    def test_full_order_sequence_and_per_dish_settlement(self):
+        with tempfile.TemporaryDirectory(prefix='simmer-order-browser-') as home:
+            with socket.socket() as sock:
+                sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]
+            env={**os.environ,'KITCHEN_AGENT_HOME':home,'PORT':str(port),'KITCHEN_HERMES':'/nonexistent-hermes'}
+            def cli(*args):
+                result=subprocess.run(['python3',*args],cwd=ROOT,env=env,capture_output=True,text=True)
+                self.assertEqual(result.returncode,0,result.stderr)
+                return json.loads(result.stdout)
+            cli('pack-1-agent-orchestration/schema/seed_recipes.py')
+            cli('pack-1-agent-orchestration/tools/kitchen_db.py','fridge','add',json.dumps({'name_json':{'zh':'豆腐'},'level':4}))
+            with open(Path(home)/'server.log','w') as log:
+                server=subprocess.Popen([NODE,'pack-2-liveware-dashboard/server/liveware-server.mjs'],cwd=ROOT,env=env,stdout=log,stderr=log)
+                try:
+                    url=f'http://127.0.0.1:{port}'
+                    for _ in range(100):
+                        try:
+                            urllib.request.urlopen(url+'/api/health',timeout=1);break
+                        except OSError:time.sleep(.05)
+                    with sync_playwright() as browser_api:
+                        browser=browser_api.chromium.launch(headless=True,channel='chrome')
+                        page=browser.new_page(viewport={'width':390,'height':844},extra_http_headers={'x-clawchat-user-id':'order-test'})
+                        errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
+                        page.goto(url,wait_until='networkidle');page.wait_for_function('ready===true')
+                        for recipe_id in ('r4','r1','r3'):
+                            page.get_by_role('button',name='+ 从菜谱本加菜',exact=True).click()
+                            page.locator(f"#sheet-content button[onclick=\"addPlan('{recipe_id}')\"]").click()
+                            page.wait_for_function('!pending')
+                        text=page.locator('.thermal-ticket').inner_text()
+                        self.assertIn('今晚整单',text);self.assertIn('18 分钟',text)
+                        self.assertIn('备菜（开火前）',text);self.assertIn('下锅动作',text)
+                        self.assertEqual(page.evaluate('tonightSequence().dishes.map(d=>d.recipeId)'),['r4','r3','r1'])
+                        self.assertEqual(page.evaluate('tonightSequence().prep.map(d=>d.recipeId)'),['r3','r4','r1'])
+                        self.assertEqual(page.locator('script[src]').evaluate_all('(ns)=>ns.filter(n=>!n.src.startsWith("https:")).length'),8)
+                        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'),390)
+                        artifacts=ROOT/'ops/evidence/simmer-v2';artifacts.mkdir(parents=True,exist_ok=True)
+                        page.locator('.thermal-ticket').screenshot(path=str(artifacts/'order-ticket-mobile.png'))
+                        page.locator('button[onclick="openOrderCook(\'overview\')"]').scroll_into_view_if_needed()
+                        page.screenshot(path=str(artifacts/'order-ticket-lower-mobile.png'))
+                        page.evaluate("state.lang='en';renderBody()")
+                        self.assertIn('Tonight’s full order',page.locator('.thermal-ticket').inner_text())
+                        page.locator('button[onclick="openOrderCook(\'overview\')"]').scroll_into_view_if_needed()
+                        page.screenshot(path=str(artifacts/'order-ticket-en-mobile.png'))
+                        page.evaluate("state.lang='zh';renderBody()")
+                        page.get_by_role('button',name='🔥 整单跟做 →',exact=True).click()
+                        overlay=page.locator('#focus-cook-overlay');self.assertTrue(overlay.is_visible())
+                        page.wait_for_timeout(250)
+                        page.screenshot(path=str(artifacts/'order-overview-mobile.png'))
+                        page.evaluate("state.lang='en';renderFocusCook()")
+                        page.screenshot(path=str(artifacts/'order-overview-en-mobile.png'))
+                        page.evaluate("state.lang='zh';renderFocusCook()")
+                        before=page.evaluate("state.fridge.find(f=>f.name.zh==='豆腐').level")
+                        # Follow the actual action map to the last action, then use the visible finish control.
+                        page.locator('button[onclick="selectOrderAction(1)"]').click()
+                        self.assertEqual(page.evaluate('state.activeCookRecipeId'),'r4')
+                        self.assertIn('05:00',overlay.inner_text())
+                        page.wait_for_timeout(250)
+                        page.screenshot(path=str(artifacts/'order-step-mobile.png'))
+                        self.assertGreaterEqual(overlay.locator('button[onclick="closeFocusCook()"]').bounding_box()['y'],0)
+                        page.locator('button[onclick="finishOrderDish(\'r4\')"]').click();page.wait_for_function('!pending')
+                        self.assertTrue(overlay.is_visible())
+                        self.assertEqual(page.evaluate("state.fridge.find(f=>f.name.zh==='豆腐').level"),before-1)
+                        self.assertEqual(page.evaluate('state.todayPlan.map(p=>p.recipe_id)'),['r1','r3'])
+                        self.assertEqual(page.evaluate('orderSequence().dishes.length'),3)
+                        self.assertIn('已出锅 1/3',overlay.inner_text())
+                        # Silent bootstrap preserves the action and prep checks after settlement.
+                        page.evaluate("state.orderPrepChecked['r3:0']=true;hydrate(true)")
+                        page.wait_for_function("state.orderPrepChecked['r3:0']===true")
+                        for idx,recipe_id in ((3,'r3'),(5,'r1')):
+                            page.evaluate(f'selectOrderAction({idx})')
+                            self.assertEqual(page.evaluate('state.activeCookRecipeId'),recipe_id)
+                            page.locator(f"button[onclick=\"finishOrderDish('{recipe_id}')\"]").click();page.wait_for_function('!pending')
+                        self.assertFalse(overlay.is_visible());self.assertEqual(page.evaluate('state.todayPlan.length'),0)
+                        self.assertGreaterEqual(page.evaluate('state.polaroids.length'),3)
+                        self.assertEqual(len(page.request.get(url+'/api/bootstrap').json()['polaroids']),3)
+                        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'),390)
+                        self.assertEqual(errors,[])
+                        browser.close()
+                finally:
+                    server.terminate();server.wait(timeout=10)
+
     def test_controls_and_live_cli_sync(self):
         with tempfile.TemporaryDirectory(prefix='simmer-browser-') as home:
             with socket.socket() as sock:

@@ -11,10 +11,10 @@ const wiring=fs.readFileSync(root+'public/app-wiring.js','utf8');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 async function app(profile = {}) {
  const elements=new Map();
- function element(id){ if(!elements.has(id))elements.set(id,{innerHTML:'',textContent:'',value:'',style:{},classList:{add(){},remove(){},contains(){return true;}},focus(){},appendChild(){},remove(){},setAttribute(){},removeAttribute(){}}); return elements.get(id); }
- const requests=[];const shop=[];
+ function element(id){ if(!elements.has(id))elements.set(id,{innerHTML:'',textContent:'',value:'',style:{},classList:{hidden:true,add(name){if(name==='hidden')this.hidden=true;},remove(name){if(name==='hidden')this.hidden=false;},contains(name){return name==='hidden'&&this.hidden;}},focus(){},appendChild(){},remove(){},setAttribute(){},removeAttribute(){}}); return elements.get(id); }
+ const requests=[];const shop=[];const settledPlans=new Set();
  let fail=false;
- const context={console,URL,crypto:{randomUUID:()=>String(Math.random()).slice(2)},setTimeout:()=>0,clearTimeout(){},setInterval:()=>0,clearInterval(){},document:{getElementById:element,createElement:()=>element(Math.random()),createDocumentFragment:()=>({appendChild(){}}),querySelectorAll:()=>[]},localStorage:{getItem:()=>null},fetch:async(url,options)=>{requests.push([url,options]); if(fail) return {ok:false,status:500,json:async()=>({ok:false,error:'test failure <img src=x>'})}; if(url==='/api/shop'&&options.method==='POST')shop.unshift(JSON.parse(options.body));if(url.startsWith('/api/shop/')&&options.method==='PATCH'){const item=shop.find(x=>x.id===url.split('/').at(-1));if(item)Object.assign(item,JSON.parse(options.body));} return {ok:true,json:async()=>url.endsWith('bootstrap')?{profile,diners:[],fridge:[],shop:JSON.parse(JSON.stringify(shop)),polaroids:[],recipes:vm.runInContext('state.recipes',ctx)}:{ok:true}};}};
+ const context={console,URL,crypto:{randomUUID:()=>String(Math.random()).slice(2)},setTimeout:()=>0,clearTimeout(){},setInterval:()=>0,clearInterval(){},document:{getElementById:element,createElement:()=>element(Math.random()),createDocumentFragment:()=>({appendChild(){}}),querySelectorAll:()=>[]},localStorage:{getItem:()=>null},fetch:async(url,options)=>{requests.push([url,options]); if(fail) return {ok:false,status:500,json:async()=>({ok:false,error:'test failure <img src=x>'})}; if(url==='/api/cook/finish')settledPlans.add(JSON.parse(options.body).plan_id);if(url==='/api/shop'&&options.method==='POST')shop.unshift(JSON.parse(options.body));if(url.startsWith('/api/shop/')&&options.method==='PATCH'){const item=shop.find(x=>x.id===url.split('/').at(-1));if(item)Object.assign(item,JSON.parse(options.body));} return {ok:true,json:async()=>url.endsWith('bootstrap')?{profile,todayPlan:vm.runInContext('state.todayPlan',ctx).filter(p=>!settledPlans.has(p.id)),diners:[],fridge:[],shop:JSON.parse(JSON.stringify(shop)),polaroids:[],recipes:vm.runInContext('state.recipes',ctx)}:{ok:true}};}};
  context.window=context;
  const ctx=vm.createContext(context);vm.runInContext(fs.readFileSync(root+'public/festival-clock.js','utf8'),ctx);vm.runInContext(source,ctx);ctx.ingredientEmojiRules=JSON.parse(fs.readFileSync(root+'../pack-1-agent-orchestration/schema/ingredient-emojis.json','utf8'));ctx.starterRecipeEmojis=Object.fromEntries(JSON.parse(fs.readFileSync(root+'../pack-1-agent-orchestration/schema/starter_recipes.json','utf8')).map(r=>[r.id,r.emoji]));ctx.recipeEmojiRules=JSON.parse(fs.readFileSync(root+'../pack-1-agent-orchestration/schema/recipe-emojis.json','utf8'));vm.runInContext(fs.readFileSync(root+'public/ingredient-emoji.js','utf8'),ctx);ctx.basicSeasoningRules=JSON.parse(fs.readFileSync(root+'../pack-1-agent-orchestration/schema/basic-seasonings.json','utf8'));vm.runInContext(fs.readFileSync(root+'public/basic-seasonings.js','utf8'),ctx);ctx.dietaryRules=JSON.parse(fs.readFileSync(root+'../pack-1-agent-orchestration/schema/dietary-rules.json','utf8'));vm.runInContext(fs.readFileSync(root+'public/dietary-check.js','utf8'),ctx);vm.runInContext(wiring,ctx);await tick();
  return {ctx,element,requests,fail:()=>{fail=true;},run:code=>vm.runInContext(code,ctx)};
@@ -297,4 +297,67 @@ test('meal empty state and absent calories render without invented nutrition',as
  const a=await app();assert.match(a.run('renderToday()'),/做完第一顿点「出锅打卡」/);
  a.run("state.lang='en';state.courseMode='dessert'");
  assert.match(a.run('renderToday()'),/Finish your first dish/);assert.doesNotMatch(a.run('renderToday()'),/150 kcal/);
+});
+
+test('order sequence acceptance r4 r1 r3 is deterministic across languages',async()=>{
+ const a=await app();
+ const s=a.run(`buildCookSequence(['r4','r1','r3'].map(id=>({planId:'p_'+id,recipe:state.recipes.find(r=>r.id===id)})))`);
+ assert.deepEqual(Array.from(s.dishes,d=>[d.recipe.id,d.startAt,d.finishAt,d.canWait]),[['r4',0,15,true],['r3',0,15,false],['r1',8,18,false]]);
+ assert.equal(s.totalMinutes,18);
+ assert.deepEqual(Array.from(s.prep,d=>d.recipeId),['r3','r4','r1']);
+ assert.deepEqual(Array.from(s.actions,d=>[d.recipeId,d.stepIndex]),[['r4',1],['r4',2],['r3',1],['r3',2],['r1',1],['r1',2]]);
+ assert.equal(s.actions[1].kind,'hands-off');assert.equal(s.actions[1].minutes,5);assert.equal(s.actions[1].atMinute,null);
+ assert.equal(s.actions[1].during.recipeId,'r3');assert.equal(s.actions[1].during.stepIndex,1);
+ assert.equal(s.actions[3].kind,'active');assert.equal(s.actions[3].minutes,2);assert.equal(s.actions[4].atMinute,8);
+ assert.deepEqual(Array.from(s.finish,d=>[d.recipeId,d.finishAt]),[['r4',15],['r3',15],['r1',18]]);
+ a.run("state.lang='en'");assert.equal(JSON.stringify(a.run(`buildCookSequence(['r4','r1','r3'].map(id=>({planId:'p_'+id,recipe:state.recipes.find(r=>r.id===id)})))`)),JSON.stringify(s));
+});
+test('tonight order ticket replaces recommendation for two schedulable dishes',async()=>{
+ const a=await app();a.run("state.todayPlan=['r4','r1','r3'].map(id=>({id:'p_'+id,recipe_id:id}));renderBody()");
+ const ticket=a.element('app-scroll').innerHTML;
+ assert.match(ticket,/今晚整单/);assert.match(ticket,/备菜（开火前）/);assert.match(ticket,/下锅动作/);assert.match(ticket,/openOrderCook/);assert.doesNotMatch(ticket,/shuffleDinner\(\)/);
+ a.run("state.todayPlan.length=1;renderBody()");assert.match(a.element('app-scroll').innerHTML,/shuffleDinner\(\)/);
+ a.run("state.courseMode='dessert';state.recipes=state.recipes.filter(r=>r.category==='main');state.todayPlan=['r4','r1'].map(id=>({id:'p_'+id,recipe_id:id}));renderBody()");assert.match(a.element('app-scroll').innerHTML,/今晚整单/);
+});
+
+test('sequence handles missing data, English, durations and equal-time serving rules',async()=>{
+ const a=await app();
+ a.run(`function dish(id,text='Fry until ready',extra={}){return {planId:'p_'+id,recipe:{id,title:{en:id},steps:[{title:{en:text}}],...extra}}}`);
+ const seq=code=>JSON.parse(JSON.stringify(a.run(code)));
+ let s=seq("buildCookSequence([dish('one')])");assert.equal(s.totalMinutes,15);assert.equal(s.dishes[0].estimated,true);assert.equal(s.actions[0].minutes,null);assert.equal(s.actions[0].atMinute,0);
+ s=seq("buildCookSequence([dish('a'),dish('b'),dish('c')])");assert.deepEqual(s.dishes.map(d=>d.finishAt),[15,18,21]);assert.deepEqual(s.dishes.map(d=>d.startAt),[0,3,6]);
+ s=seq("buildCookSequence([dish('a','Simmer 5 minutes'),dish('b','Steam 3 min')])");assert.equal(s.totalMinutes,15);assert.deepEqual(s.finish.map(d=>d.finishAt),[15,15]);assert.ok(s.finish.every(d=>d.canWait));
+ s=seq("buildCookSequence([dish('short','Fry',{time:'25 min'}),dish('long','Roast',{time:'1h30m'})])");assert.deepEqual(s.dishes.map(d=>d.totalMinutes),[90,25]);assert.ok(s.dishes.every(d=>!d.estimated));
+ s=seq("buildCookSequence([{}, {recipe:{steps:[]}},dish('bad',''),dish('partial','', {steps:[{desc:{en:'Fry 2 min'}}]})])");assert.equal(s.skipped.length,3);assert.equal(s.dishes.length,1);assert.equal(s.actions[0].minutes,2);
+ assert.equal(a.run("minutesIn('5 min, 10 minutes, 半小时, 一小时')"),60);
+ assert.equal(a.run("isHandsOff('煮沸5分钟')"),false);assert.equal(a.run("isHandsOff('煮开')"),false);assert.equal(a.run("isHandsOff('煮2分钟')"),false);assert.equal(a.run("isHandsOff('小火煮3分钟')"),true);assert.equal(a.run("isHandsOff('煮汤。另炒菜5分钟')"),false);
+ s=seq("buildCookSequence([dish('x','Fry',{steps:[{title:{en:'Marinate 5 minutes'}},{title:{en:'Fry 2 min'}},{title:{en:'Serve'}}]})])");assert.equal(s.prep[0].handsOff,true);assert.equal(s.prep[0].minutes,5);assert.equal(s.dishes[0].canWait,false);assert.deepEqual(s.actions.map(x=>x.atMinute),[0,2]);
+ s=seq("buildCookSequence([dish('dessert','Bake',{category:'dessert'}),dish('main','Stew',{category:'main'})])");assert.deepEqual(s.dishes.map(d=>d.recipeId),['main','dessert']);
+ s=seq("buildCookSequence([dish('salad','Chop vegetables')])");assert.equal(s.prep[0].steps.length,1);assert.equal(s.actions.length,0);
+});
+test('order render escapes text, isolates malformed recipes and preserves snapshot progress',async()=>{
+ const a=await app();a.run(`state.recipes.find(r=>r.id==='r4').title.zh='<img src=x onerror=alert(1)>';state.todayPlan=['r4','r1','r3'].map(id=>({id:'p_'+id,recipe_id:id}));state.recipes.find(r=>r.id==='r3').steps=null;renderBody()`);
+ assert.match(a.element('app-scroll').innerHTML,/&lt;img/);assert.doesNotMatch(a.element('app-scroll').innerHTML,/<img src=x/);assert.match(a.element('app-scroll').innerHTML,/未排入顺序/);
+ a.run('openOrderCook();selectOrderAction(1)');assert.equal(a.run('state.cookScope'),'order');assert.equal(a.run('state.orderDishes.length'),3);
+ assert.doesNotMatch(a.element('focus-cook-overlay').innerHTML,/<img src=x/);assert.match(a.element('focus-cook-overlay').innerHTML,/&lt;img/);
+ a.run("state.orderPrepChecked['r4:0']=true;state.timerSec=42");await a.run('hydrate(true)');
+ assert.equal(a.run('state.orderActionIdx'),1);assert.equal(a.run('state.timerSec'),42);assert.equal(a.run("state.orderPrepChecked['r4:0']"),true);
+ a.run('openOrderCook()');assert.doesNotMatch(a.run("state.orderDishes[0].recipe.title.zh"),/&lt;/);
+ a.run("state.todayPlan=[{id:'p_r1',recipe_id:'r1'}];openOrderCook()");assert.equal(a.run('state.cookScope'),'dish');
+});
+test('order settlement sends plan and deductions, prevents duplicates, keeps remaining dishes',async()=>{
+ const a=await app();a.run(`state.todayPlan=['r4','r1','r3'].map(id=>({id:'p_'+id,recipe_id:id}));state.fridge=[{id:'tofu-stock',canonical_key:'tofu',level:3}];openOrderCook();selectOrderAction(1)`);
+ const first=a.run("finishOrderDish('r4')");const duplicate=a.run("finishOrderDish('r4')");await Promise.all([first,duplicate]);
+ let posts=a.requests.filter(x=>x[0]==='/api/cook/finish');assert.equal(posts.length,1);
+ assert.deepEqual(JSON.parse(posts[0][1].body),{recipe_id:'r4',plan_id:'p_r4',deductions:[{id:'tofu-stock',levels:1}]});
+ assert.equal(a.run('state.todayPlan.length'),2);assert.equal(a.run('state.orderDishes.length'),3);assert.equal(a.element('focus-cook-overlay').classList.contains('hidden'),false);
+ assert.match(a.element('focus-cook-overlay').innerHTML,/已出锅 1\/3/);a.run("state.cookView='overview';renderFocusCook()");assert.match(a.element('focus-cook-overlay').innerHTML,/✓/);
+ await a.run("finishOrderDish('r4')");assert.equal(a.requests.filter(x=>x[0]==='/api/cook/finish').length,1);
+ a.run('selectOrderAction(3)');assert.equal(a.run('state.activeCookRecipeId'),'r3');assert.equal(a.run('state.focusStepIdx'),2);
+ await a.run("requestSos('太咸了')");const sos=JSON.parse(a.requests.findLast(x=>x[0]==='/api/cook/sos')[1].body);assert.equal(sos.recipe_id,'r3');assert.equal(sos.step_index,2);
+ await a.run("finishOrderDish('r3')");await a.run("finishOrderDish('r1')");assert.equal(a.element('focus-cook-overlay').classList.contains('hidden'),true);assert.equal(a.run('state.todayPlan.length'),0);
+});
+test('failed order settlement preserves state and single dish settlement includes plan_id',async()=>{
+ const a=await app();a.run("state.todayPlan=['r4','r1'].map(id=>({id:'p_'+id,recipe_id:id}));openOrderCook()");a.fail();await a.run("finishOrderDish('r4')");assert.equal(a.run('Object.keys(state.orderDone).length'),0);assert.equal(a.run('state.todayPlan.length'),2);assert.match(a.element('toast-slot').innerHTML,/出锅失败/);
+ const b=await app();b.run("state.todayPlan=[{id:'plan_r1',recipe_id:'r1'}];openFocusCook('r1');finishCooking()");await tick();assert.equal(JSON.parse(b.requests.find(x=>x[0]==='/api/cook/finish')[1].body).plan_id,'plan_r1');
 });
