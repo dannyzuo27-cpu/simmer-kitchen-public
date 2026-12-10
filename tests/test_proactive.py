@@ -170,10 +170,11 @@ class ProactiveTests(unittest.TestCase):
 
     def test_sanitization_resets_reminder_history(self):
         self.expiry();self.cron.check(self.c,self.now)
+        self.c.execute("INSERT INTO cook_sequences(target_date,state,signature) VALUES('2000-01-01','failed','test')");self.c.commit()
         root=Path(__file__).resolve().parents[1]
         subprocess.run(['bash',str(root/'ops/sanitize-for-market.sh')],check=True,capture_output=True,text=True)
         self.assertEqual(self.c.execute('SELECT count(*) FROM recipes').fetchone()[0],12)
-        for table in ('fridge_items','family_members','meal_logs','proactive_deliveries'):
+        for table in ('fridge_items','family_members','meal_logs','proactive_deliveries','cook_sequences'):
             self.assertEqual(self.c.execute('SELECT count(*) FROM '+table).fetchone()[0],0)
         self.assertEqual(self.c.execute('SELECT unanswered FROM proactive_state').fetchone()[0],0)
 

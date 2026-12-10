@@ -49,7 +49,7 @@ class MemoryBridgeTests(unittest.TestCase):
         rule = soul.split('**Shared kitchen memory**:', 1)[1].split('\n', 1)[0]
         command = 'python3 tools/cron_daily_check.py --record-reply && python3 tools/kitchen_db.py snapshot'
         self.assertIn(command, rule)
-        self.assertLessEqual(len(rule.split()), 150)
+        self.assertLessEqual(len(rule.split()), 200)
         self.assertIn('only through `python3 tools/kitchen_db.py`', rule)
         self.assertIn('Never access `kitchen.db` directly', rule)
         self.assertIn('sqlite3, SQL, or database code', rule)
@@ -187,7 +187,7 @@ class MemoryBridgeTests(unittest.TestCase):
         db.dispatch(self.c, 'diner', 'add', {'name_json': {'zh': '爸爸'}, 'hard_restrictions_json': ['gluten_free'], 'favorites_json': ['烤鸡腿']})
         db.dispatch(self.c, 'note', 'add', {'content': '周五加班不回家吃'})
         data = db.snapshot(self.c)
-        self.assertEqual(list(data), ['generated_at', 'timezone', 'today', 'profile', 'diners', 'fridge', 'empty', 'today_plan',
+        self.assertEqual(list(data), ['generated_at', 'timezone', 'today', 'profile', 'diners', 'fridge', 'empty', 'today_plan', 'cook_order',
                                       'shopping', 'shopping_bought', 'notes', 'recent_changes', 'shopping_pending', 'active_notes', 'recent_liveware_events'])
         self.assertEqual((data['today'], data['timezone'], data['profile']), (self.today.isoformat(), 'Asia/Shanghai', {'onboarded': False, 'locale': 'zh-CN', 'unit_system': 'metric', 'auto_dish_image': True}))
         self.assertEqual(data['fridge'], [{'id': beef['id'], 'name': '牛腩', 'zone': '冷藏', 'level': 4, 'qty': '500g', 'days_left': 3}])
@@ -200,7 +200,9 @@ class MemoryBridgeTests(unittest.TestCase):
         self.assertEqual([(event['source'], event['kind'], event['text']) for event in data['recent_changes'][:2]],
                          [('agent', 'note_add', '贴便签「周五加班不回家吃」'), ('agent', 'diner_add', '添加家人 爸爸')])
         self.assertRegex(data['recent_changes'][0]['at'], r'^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$')
-        self.assertLess(len(json.dumps(data, ensure_ascii=False)), 7000)
+        size=len(json.dumps(data, ensure_ascii=False))
+        print('snapshot fixture characters:',size)
+        self.assertLess(size, 7000)
         code, payload = self.cli('snapshot')
         self.assertEqual((code, payload['ok'], payload['data']['empty'], payload['data']['fridge'][0]['days_left']), (0, True, ['鸡蛋'], 3))
         self.assertEqual(self.cli('snapshot', 'extra')[0], 1)

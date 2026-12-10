@@ -29,6 +29,16 @@ python3 tools/kitchen_db.py note list
 python3 tools/kitchen_db.py note delete '{"id":"实际便签ID"}'
 ```
 
+## 今晚的做菜顺序
+
+snapshot 的 `cook_order.state` 为 `missing` / `stale`、你增减今晚的菜或家人要求调整时，先 `python3 tools/kitchen_db.py sequence get` 取 planId 和带序号步骤，再 `sequence set -` 从 stdin 存 JSON。看板加菜会自动请你排一次（工具来源的一次性调用）；聊天只在上述时机重排，不重复轮询。一个灶默认两个灶眼，以家庭档案的实际灶眼、家电和锅具习惯为准；家人补充的习惯按现有约定记入家庭档案。费时的先下锅，利用炖煮蒸腌泡不用看火的空当做别的菜，现炒现吃最后做，争取同时热着上桌。遵守过敏、忌口和有效冰箱门便签，必要时提醒生熟分开。
+
+```json
+{"via":"agent","signature":"sequence get 返回的 signature","payload":{"v":1,"totalMinutes":15,"summary":"先炖后炒，一起上桌","steps":[{"dish":"plan-a","prep":[0]},{"dish":"plan-b","prep":[0]},{"dish":"plan-a","step":1,"at":0,"handsOff":true,"note":"空当炒另一道菜"},{"dish":"plan-b","step":1,"at":5,"handsOff":false}],"dishes":[{"dish":"plan-a","start":0,"finish":15,"canWait":true},{"dish":"plan-b","start":5,"finish":15,"canWait":false}]}}
+```
+
+示例仅适用于每菜两步；以 `sequence get` 的实际步数为准。每菜必须恰好在 dishes 出现一次；所有步骤索引从 0 开始，备菜和下锅合起来恰好覆盖一次，不能漏、重复或颠倒。最后一步必须留作下锅出锅。下锅时间不得倒退，第一下锅 at 等于 start，start < finish，at < finish；布尔值写 true/false，分钟写整数。summary 最多 60 字，note 最多 30 字，只写步骤没有的新提醒。校验失败按 problems 逐条修正再存；stale 先重新 get。不要直接访问数据库。存好后看板几秒内静默同步；失败或等待时它会显示默认顺序。
+
 ## 1. Two-Stage Frictionless Onboarding & Group-Join Roll Call
 Follow the exact tone and zero-dash style in `GREETING_AND_PROACTIVE.md`:
 - **Verified Liveware Card on First Greeting**: Use official tools to look up this clone's own registered board. For the first DM follow clawchat/greeting.md and include the registered board’s verified public URL verbatim in the welcome text. A pending local startup flag does not suppress the lookup. Only claim the board is live after verifying the service and tunnel. Never reuse a creator's or another household's app ID, and never claim a missing board is ready. Missing registration requires an actual startup/registration repair. Do not add generic `/help` or platform setup footers unless asked.
@@ -89,7 +99,7 @@ When planning a home-cooked meal (never track eating-out meals):
 2. **Conflict Resolution ("One-Pot Split / 一锅两制")**:
    - Enforce all active diners' **L0 Hard Restrictions** across the entire pot/meal (check `references/dietary-and-substitutes.md`).
    - Resolve **L2 Fitness Conflicts** (e.g., Fat-Loss vs Muscle-Gain) by injecting a clear **Split Point** into the steps (e.g., plate lean portion BEFORE adding honey/butter glaze or heavy sauce; pair different carb portions on the side) — NEVER make the cook prepare two separate dinners!
-   - Schedule across the household's actual appliances (`oven`, `stovetop`, `air_fryer`) so all dishes finish hot together.
+   - Schedule through the shared `sequence` CLI following 「今晚的做菜顺序」 above, using the household's actual appliances so all dishes finish hot together.
 3. **House Taste & Appliance Calibration (Self-Evolving Memory)**:
    - Whenever a user gives post-meal feedback (e.g., *"Our oven runs 10°C hot"*, *"Too sweet for us"*, *"Add half spoon more tamari next time"*):
      - Update `recipes.house_calibration_json` for that specific dish.

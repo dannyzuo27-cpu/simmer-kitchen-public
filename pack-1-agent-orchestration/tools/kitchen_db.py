@@ -563,6 +563,145 @@ def notes(conn, action, data):
     return dict(row)
 
 
+class SequenceError(ValueError):
+    def __init__(self, problems):
+        self.problems = problems
+        super().__init__('；'.join(problems))
+
+
+def sequence_context(conn):
+    today = household_now(conn).date().isoformat()
+    lang, _ = household_words(conn)
+    dishes = []
+    for row in conn.execute('SELECT p.id AS plan_id,r.* FROM planned_meals p JOIN recipes r ON r.id=p.recipe_id WHERE p.target_date=? AND p.settled=0 ORDER BY p.created_at,p.rowid', (today,)):
+        r = decode(row)
+        steps = r['steps_json']
+        if not isinstance(steps, list) or not steps: continue
+        dishes.append({'planId':r['plan_id'], 'recipeId':r['id'], 'title':localized(r['title_json'],lang),
+                       'totalMinutes':r['timer_min'], 'prepList':r['prep_list_json'],
+                       'steps':[{'i':i,'title':localized(s.get('title',{}),lang),'desc':localized(s.get('desc',{}),lang)} for i,raw_step in enumerate(steps) for s in [raw_step if isinstance(raw_step,dict) else {}]]})
+    signature = None
+    if len(dishes) >= 2:
+        import hashlib
+        signature = hashlib.sha256((today+'|'+';'.join(sorted(d['planId']+':'+d['recipeId'] for d in dishes))).encode()).hexdigest()
+    row = conn.execute('SELECT * FROM cook_sequences WHERE target_date=?',(today,)).fetchone()
+    state = 'none' if not signature else 'missing' if row is None else 'stale' if row['signature'] != signature else row['state']
+    return {'date':today,'signature':signature,'state':state,'reason':row['reason'] if row and state=='failed' else None,
+            'dishes':dishes,'order':json.loads(row['payload_json']) if row and state=='ready' and row['payload_json'] else None}
+
+
+def normalize_sequence(payload, dishes):
+    """The only validator for both chat and board writers; never stores recipe prose."""
+    problems = []
+    def problem(text): problems.append(text)
+    def number(value, label):
+        if isinstance(value,str) and re.fullmatch(r'[+-]?\d+',value.strip()):value=int(value)
+        if not integer(value):problem(label+'必须是整数');return None
+        return value
+    def text(value, limit):
+        if value is None:return None
+        if not isinstance(value,str):problem('说明必须是文字');return None
+        return ''.join(c for c in value if not unicodedata.category(c).startswith('C'))[:limit]
+    if not isinstance(payload,dict):raise SequenceError(['顺序必须是 JSON 对象'])
+    if number(payload.get('v'),'v') != 1:problem('v 必须是 1')
+    total=number(payload.get('totalMinutes'),'总分钟数')
+    refs={d['planId']:d for d in dishes};seen={k:[] for k in refs};cooks={k:[] for k in refs}
+    steps=[];out_dishes=[]
+    raw_steps=payload.get('steps');raw_dishes=payload.get('dishes')
+    if not isinstance(raw_steps,list):problem('steps 必须是列表');raw_steps=[]
+    if not isinstance(raw_dishes,list):problem('dishes 必须是列表');raw_dishes=[]
+    for i,s in enumerate(raw_steps):
+        label=f'第 {i+1} 条：'
+        if not isinstance(s,dict):problem(label+'必须是对象');continue
+        dish=s.get('dish')
+        if not isinstance(dish,str) or dish not in refs:problem(label+'不是今晚的出单 id');continue
+        count=len(refs[dish]['steps']);out={'dish':dish}
+        if ('prep' in s)==('step' in s):problem(label+'prep 和 step 必须且只能选一个');continue
+        if 'prep' in s:
+            values=s['prep']
+            if not isinstance(values,list) or not values:problem(label+'prep 必须是非空步骤列表');values=[]
+            values=[number(x,label+'步骤序号') for x in values]
+            if None not in values and values!=sorted(values):problem(label+'备菜步骤序号必须升序')
+            out['prep']=values
+        else:
+            values=[number(s.get('step'),label+'步骤序号')]
+            out.update(step=values[0],at=number(s.get('at'),label+'at'),handsOff=s.get('handsOff'))
+            if not isinstance(out['handsOff'],bool):problem(label+'handsOff 必须是布尔值')
+            if out['at'] is not None and out['at']<0:problem(label+'at 不能为负数')
+            cooks[dish].append(out)
+        for v in values:
+            if v is None or not 0<=v<count:problem(label+'步骤序号超界')
+            seen[dish].append(v)
+        minutes=number(s['minutes'],label+'minutes') if s.get('minutes') is not None else None
+        if minutes is not None and not 0<=minutes<=600:problem(label+'minutes 必须在 0…600')
+        out.update(minutes=minutes,note=text(s.get('note'),30));steps.append(out)
+    dish_seen=[]
+    for i,d in enumerate(raw_dishes):
+        label=f'菜品 {i+1}：'
+        if not isinstance(d,dict):problem(label+'必须是对象');continue
+        dish=d.get('dish')
+        if not isinstance(dish,str) or dish not in refs:problem(label+'不是今晚的出单 id');continue
+        dish_seen.append(dish)
+        start=number(d.get('start'),label+'start');finish=number(d.get('finish'),label+'finish')
+        if cooks[dish]:start=cooks[dish][0]['at']
+        if start is not None and finish is not None and not 0<=start<finish:problem(label+'需要 0 ≤ start < finish')
+        if not isinstance(d.get('canWait'),bool):problem(label+'canWait 必须是布尔值')
+        for c in cooks[dish]:
+            if c['at'] is not None and finish is not None and c['at']>=finish:problem(label+'下锅 at 必须小于 finish')
+        out_dishes.append({'dish':dish,'start':start,'finish':finish,'canWait':d.get('canWait')})
+    for key,d in refs.items():
+        if dish_seen.count(key)!=1:problem(d['title']+'必须在 dishes 中恰好出现一次')
+        if sorted(x for x in seen[key] if x is not None)!=list(range(len(d['steps']))):problem(d['title']+'步骤必须覆盖一次，不能重复或遗漏')
+        chain=cooks[key]
+        if not chain:problem(d['title']+'至少需要一个下锅条目')
+        else:
+            ids=[c['step'] for c in chain];ats=[c['at'] for c in chain]
+            if None not in ids and ids!=sorted(ids):problem(d['title']+'下锅步骤序号必须升序')
+            if None not in ats and ats!=sorted(ats):problem(d['title']+'下锅时间不能倒退')
+            if ids[-1]!=len(d['steps'])-1:problem(d['title']+'最后一步必须是下锅出锅步骤')
+    finishes=[d['finish'] for d in out_dishes if d['finish'] is not None]
+    if finishes:total=max(finishes)
+    if total is None or not 1<=total<=600:problem('总分钟数必须在 1…600')
+    summary=text(payload.get('summary'),60)
+    if problems:raise SequenceError(problems)
+    return {'v':1,'totalMinutes':total,'summary':summary,'steps':steps,'dishes':out_dishes}
+
+
+def sequences(conn, action, data):
+    whitelist(data, set() if action=='get' else {'signature','via','payload'})
+    context=sequence_context(conn)
+    if action=='get':return context
+    if action!='set':raise ValueError('unsupported action')
+    if 'signature' in data and data['signature']!=context['signature']:raise SequenceError(['stale：今晚出单已经变了，请重新 sequence get'])
+    if not context['signature']:raise SequenceError(['先加两道菜，小咕噜才能排'])
+    via=data.get('via','agent')
+    if via not in {'agent','board'}:raise ValueError('via must be agent or board')
+    row=conn.execute('SELECT * FROM cook_sequences WHERE target_date=?',(context['date'],)).fetchone()
+    if via=='board' and row and row['signature']==context['signature'] and row['state']=='ready' and row['via']=='agent':
+        return {'state':'ready','superseded':True,'order':json.loads(row['payload_json'])}
+    order=normalize_sequence(data.get('payload'),context['dishes'])
+    conn.execute('DELETE FROM cook_sequences WHERE target_date<?',(context['date'],))
+    conn.execute("INSERT INTO cook_sequences(target_date,state,signature,via,payload_json) VALUES(?,'ready',?,?,?) ON CONFLICT(target_date) DO UPDATE SET state='ready',signature=excluded.signature,via=excluded.via,payload_json=excluded.payload_json,reason=NULL,updated_at=datetime('now')",(context['date'],context['signature'],via,json.dumps(order,ensure_ascii=False,separators=(',',':'))))
+    return {'state':'ready','order':order}
+
+
+def compact_cook_order(conn):
+    context=sequence_context(conn);out={'state':context['state']}
+    if context['state']=='failed':out['reason']=context['reason']
+    if context['state']!='ready':return out
+    p=context['order'];out.update(total=p['totalMinutes'],summary=p['summary'],steps=[])
+    refs={d['planId']:d for d in context['dishes']}
+    for i,s in enumerate(p['steps']):
+        d=refs[s['dish']];prep='prep' in s;indexes=s['prep'] if prep else [s['step']]
+        title='、'.join(d['steps'][j]['title'] for j in indexes)
+        timing=(f"（{s['minutes']} 分钟）" if s.get('minutes') is not None else '') if prep else f"（第 {s['at']} 分钟）"
+        line=f"{i+1} {d['title']} · {'备菜' if prep else '下锅'} {title}{timing}"
+        out['steps'].append(line)
+        if len(json.dumps(out,ensure_ascii=False))>690:
+            out['steps'].pop();out['steps'].append('…');break
+    return out
+
+
 def snapshot(conn):
     """One compact, consistent view of the live kitchen; the agent reads it before answering."""
     with conn:
@@ -593,16 +732,17 @@ def snapshot(conn):
         events=[{'at':stamp(e['created_at']),'source':e['source'],'kind':e['kind'],'text':e['text']} for e in conn.execute('SELECT * FROM kitchen_events ORDER BY id DESC')]
         return {'generated_at':now.strftime('%Y-%m-%d %H:%M'),'timezone':profile['timezone'],'today':today,
                 'profile':{'onboarded':bool(profile['onboarded']),'locale':profile['locale'],'unit_system':unit,'auto_dish_image':bool(profile['auto_dish_image'])},
-                'diners':diners,'fridge':fridge,'empty':empty,'today_plan':plan,'shopping':shopping,'shopping_bought':bought,
+                'diners':diners,'fridge':fridge,'empty':empty,'today_plan':plan,'cook_order':compact_cook_order(conn),'shopping':shopping,'shopping_bought':bought,
                 'notes':door,'recent_changes':events,'shopping_pending':shopping,'active_notes':door,
                 'recent_liveware_events':[dict(e) for e in conn.execute('SELECT * FROM kitchen_events ORDER BY id DESC LIMIT 10')]}
 
 
 def dispatch(conn, entity, action, data):
     """One invocation is one transaction; validation failures roll back all writes."""
-    if entity not in TABLES and entity not in {'cook-finish','note'}:raise ValueError('unsupported entity')
+    if entity not in TABLES and entity not in {'cook-finish','note','sequence'}:raise ValueError('unsupported entity')
     with conn:
         if not conn.in_transaction:conn.execute('BEGIN IMMEDIATE')
+        if entity=='sequence':return sequences(conn,action,data)
         if entity=='note':return notes(conn,action,data)
         if entity=='cook-finish':result=finish(conn,data)
         elif entity=='fridge' and action=='batch-add':
@@ -702,7 +842,7 @@ def main(argv=None):
         print(json.dumps({'ok':True,'data':result},ensure_ascii=False,allow_nan=False))
         return 0
     except (ValueError,TypeError,sqlite3.Error,OSError,TimeoutError) as exc:
-        print(json.dumps({'ok':False,'error':str(exc)},ensure_ascii=False))
+        print(json.dumps({'ok':False,'error':str(exc),**({'problems':exc.problems} if isinstance(exc,SequenceError) else {})},ensure_ascii=False))
         return 1
     finally:
         if conn is not None:conn.close()

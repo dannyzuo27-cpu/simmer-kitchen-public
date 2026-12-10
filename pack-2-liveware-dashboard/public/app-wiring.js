@@ -25,12 +25,12 @@ function escapedTree(value) {
 }
 // Escape at the rendering boundary; retain original text in state and API payloads.
 let rendering = 0;
-for (const name of ['renderHeader','renderToday','renderFridge','renderRecipes','renderShop','buildFridgeListHtml','buildFridgeNotesHtml','buildRecipeListHtml','renderFocusCook','selectOrderStep','selectOrderAction','moveOrderAction','toggleOrderPrep','applyFestivalChrome','openSheet']) {
+for (const name of ['renderHeader','renderToday','renderFridge','renderRecipes','renderShop','buildFridgeListHtml','buildFridgeNotesHtml','buildRecipeListHtml','renderFocusCook','selectOrderStep','selectOrderAction','moveOrderAction','toggleOrderPrep','applyFestivalChrome','openSheet','regenerateSequence']) {
   const original = window[name];
   window[name] = function (...args) {
     if (name === 'openSheet') currentSheet = args;
     if (rendering) return original.apply(this,args);
-    const keys = ['kitchenName','diners','fridge','recipes','shop','polaroids','notes','fridgeSearch','recipeSearch','todayPlan','orderDishes','viewer_user_id'];
+    const keys = ['kitchenName','diners','fridge','recipes','shop','polaroids','notes','fridgeSearch','recipeSearch','todayPlan','orderDishes','cookSequence','orderCookSequence','viewer_user_id'];
     const originals = Object.fromEntries(keys.map(k => [k,state[k]]));
     rendering++;
     try { keys.forEach(k => state[k] = escapedTree(state[k])); return original.apply(this,args); }
@@ -64,6 +64,8 @@ async function hydrate(silent = false) {
   state.currency_symbol = typeof profile.currency_symbol === 'string' ? profile.currency_symbol : '¥';
   profileKeys.forEach(k => { if (profile[k] !== undefined) state[k] = profile[k]; });
   for (const key of ['diners','fridge','recipes','shop','polaroids']) state[key] = Array.isArray(data[key]) ? data[key] : [];
+  const sequenceChanged=JSON.stringify(state.cookSequence)!==JSON.stringify(data.cookSequence);
+  reconcileCookSequence(data.cookSequence || null);
   state.todayPlan = Array.isArray(data.todayPlan) ? data.todayPlan : [];
   state.serverToday = data.serverToday || data.todayDate || '';
   state.todayDate = state.serverToday;
@@ -73,6 +75,7 @@ async function hydrate(silent = false) {
   state.viewer_user_id = data.viewer_user_id || null;
   const scroll=document.getElementById('app-scroll'),top=scroll.scrollTop;
   if(silent){renderHeader();renderBottomNav();renderBody();}else refresh();
+  if(sequenceChanged&&data.cookSequence?.state==='ready'&&data.cookSequence.matches)document.querySelector?.('[data-sequence-source=ready]')?.animate?.([{opacity:.35},{opacity:1}],{duration:600});
   if(silent){
     scroll.scrollTop=top;
     if(currentSheet?.[0]==='recipe')openSheet(...currentSheet);
@@ -168,6 +171,7 @@ function openOrderCook(mode='overview') {
  if(seq.dishes.length===1){openFocusCook(seq.dishes[0].recipeId,mode);return;}
  closeSheet();
  // IDs retain menu membership across settlement; recipe fallback survives a refresh.
+ state.orderCookSequence=clone(state.cookSequence||null);
  state.orderDishes=state.todayPlan.map(p=>({planId:p.id,recipeId:p.recipe_id,recipe:clone(state.recipes.find(r=>r.id===p.recipe_id)||p.recipe||null)}));
  state.orderPrepFocus=null;
  state.cookScope='order';state.orderActionIdx=0;state.orderPrepChecked={};state.orderDone={};state.orderTimerAction=null;
@@ -426,3 +430,26 @@ void retryInitialLoad();
 
 // Snapshot original records first; selectOrderStep owns the escaped render boundary.
 function openOrderStep(index) { openOrderCook('step');if(state.cookScope==='order')selectOrderStep(index); }
+
+// Preserve the open order's recipe snapshot and align focus by plan + original step.
+function reconcileCookSequence(record) {
+ const open=state.cookScope==='order'&&Array.isArray(state.orderDishes);
+ let current=null;
+ if(open){const old=orderSteps(orderSequence());current=Number.isInteger(state.orderPrepFocus)?old[state.orderPrepFocus]:old.find(a=>!a.isPrep&&a.actionIndex===state.orderActionIdx);}
+ state.cookSequence=record;
+ if(!open||record?.state!=='ready'||!record.matches)return;
+ const ids=state.orderDishes.map(d=>d.planId).sort();
+ if(JSON.stringify(record.payload?.dishes?.map(d=>d.dish).sort())!==JSON.stringify(ids))return;
+ state.orderCookSequence=clone(record);
+ const steps=orderSteps(orderSequence()),index=steps.findIndex(a=>a.planId===current?.planId&&!!a.isPrep===!!current?.isPrep&&(a.isPrep?JSON.stringify(a.stepIndexes)===JSON.stringify(current.stepIndexes):a.stepIndex===current.stepIndex));
+ const target=steps[index<0?0:index];state.orderPrepFocus=target?.isPrep?(index<0?0:index):null;
+ state.orderActionIdx=target?.actionIndex??0;
+}
+async function regenerateSequence() {
+ // A second click while the request is pending is silent, as is successful sync.
+ if(!ready||pending)return;
+ pending=true;
+ try{await api('sequence/regenerate','POST',{});await hydrate();}
+ catch(error){showToast(error.message);}
+ finally{pending=false;}
+}

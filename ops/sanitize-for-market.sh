@@ -6,7 +6,7 @@ import pathlib,sqlite3,sys,subprocess,json,os
 root=pathlib.Path(sys.argv[1]);profile=pathlib.Path(os.environ.get('SIMMER_PROFILE_HOME') or pathlib.Path.home());folder=pathlib.Path(os.environ.get('KITCHEN_AGENT_HOME') or profile/'.kitchen-agent');folder.mkdir(mode=0o700,exist_ok=True);folder.chmod(0o700)
 db=folder/'kitchen.db';con=sqlite3.connect(db);con.execute('pragma busy_timeout=5000')
 with con:
- for table in ['kitchen_events','kitchen_notes','fridge_items','family_members','shopping_items','meal_logs','secret_cravings','planned_meals','proactive_deliveries','proactive_state']:
+ for table in ['kitchen_events','cook_sequences','kitchen_notes','fridge_items','family_members','shopping_items','meal_logs','secret_cravings','planned_meals','proactive_deliveries','proactive_state']:
   if con.execute("select 1 from sqlite_master where type='table' and name=?",(table,)).fetchone():con.execute('DELETE FROM '+table)
  con.execute('DELETE FROM recipes');con.execute('DELETE FROM household_profile')
 con.executescript((root/'pack-1-agent-orchestration/schema/init.sql').read_text());con.execute('pragma wal_checkpoint(TRUNCATE)');con.execute('VACUUM');con.close()

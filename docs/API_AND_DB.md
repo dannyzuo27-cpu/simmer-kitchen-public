@@ -603,3 +603,44 @@ Home ticket prep rows and the first-action card use available prep step titles
 and step previews retain full prepList instructions. Dish/action pairs use ` · `.
 First-action text and serving button labels truncate on one line; serving labels
 are `📸 菜名 · 出锅` / `📸 Serve dish name`, with no settlement behavior change.
+
+## Shared agent cooking order
+
+`cook_sequences(target_date TEXT PRIMARY KEY, state TEXT NOT NULL, signature TEXT
+NOT NULL, via TEXT NOT NULL DEFAULT 'board', payload_json TEXT, reason TEXT,
+updated_at TEXT NOT NULL DEFAULT (datetime('now')))` is derived household data;
+no events are added. State is pending/ready/failed; via is board/agent.
+Signature is lowercase hex SHA-256 of `target_date + '|' + sorted(plan_id + ':' +
+recipe_id).join(';')`, using unsettled plans with an existing recipe and nonempty
+steps list. Fewer than two eligible plans means null signature and no board row.
+
+Payload has fixed keys `{v:1,totalMinutes,summary,steps,dishes}`. Each step is
+`{dish,prep:[indexes],minutes,note}` or
+`{dish,step:index,at, handsOff,minutes,note}`. Each dish is
+`{dish,start,finish,canWait}`. References are plan IDs; no recipe prose is stored.
+Python CLI is the sole normalizer and validator (tools/README.md). All steps are
+covered once; cooking indexes and times are monotonic, final step cooks/serves.
+Board writes cannot replace a matching ready agent order. Writes are atomic and
+reject stale signatures, and purge older dates without changing household data.
+
+`bootstrap.cookSequence` is null or
+`{state,signature,matches,via,payload,reason,updatedAt}`. Version fingerprints
+include this table. `POST /api/sequence/regenerate` uses the usual gateway auth
+and origin checks, returns `{ok:true,state:"pending"}` immediately, or 400
+`先加两道菜，小咕噜才能排`. Concurrent requests reuse the pending job. Version,
+bootstrap, menu changes, settlement and recipe import check eligibility. The
+single task queue debounces changes for 5 seconds, calls the existing Hermes
+model bridge (60s), then Python sequence set; one repair round (45s) appends the
+prior output and validation problems. Failed state stores only
+`timeout|no_json|invalid|cli` and polling does not retry it. Signature changes
+discard in-flight results and enqueue the current menu. Startup clears abandoned
+pending rows. Ready/matching payloads adapt into the existing frontend sequence;
+all other states and malformed payloads use the rule fallback. Open cooking
+orders retain their original recipes and settlement plan IDs; focus aligns by
+plan and original step when a replacement order arrives. Model text is escaped
+at the normal rendering boundary. Replanning and polling succeed silently.
+
+Snapshot adds `cook_order` after `today_plan`: non-ready `{state}` (failed also
+reason), or `{state:"ready",total,summary,steps:[numbered title references]}`
+limited to 700 characters, with ellipsis when truncated. `.env.example` needs no
+new variables: existing KITCHEN_AGENT_HOME, KITCHEN_PYTHON and KITCHEN_HERMES apply.

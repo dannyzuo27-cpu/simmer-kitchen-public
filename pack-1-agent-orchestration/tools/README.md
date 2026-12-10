@@ -202,3 +202,21 @@ python3 tools/kitchen_db.py note add '{"content":"晚饭前提醒解冻","pinned
 python3 tools/kitchen_db.py note list
 python3 tools/kitchen_db.py note delete '{"id":"actual-note-id"}'
 ```
+
+### Shared cooking order CLI
+
+`python3 tools/kitchen_db.py sequence get` returns date, SHA-256 signature,
+state (`none|missing|stale|pending|ready|failed`), reason, eligible dishes with
+planId, recipeId, title, totalMinutes, prepList and indexed steps, and order.
+`sequence set -` accepts stdin `{signature?, via?:"agent|board", payload:{v:1,
+totalMinutes,summary,steps,dishes}}`. See kitchen-steward's cooking order section
+for a complete example. dish references are plan IDs; prep indexes plus cooking
+step indexes must cover every recipe step exactly once, ending in a cooking
+step. Python alone validates and normalizes; errors exit 1 with Chinese problems.
+String integers are accepted; summary/note strip controls and truncate to 60/30
+characters. Omitted minutes/note become null. First cooking at wins over start;
+maximum finish wins over totalMinutes (1–600). handsOff/canWait are booleans.
+Stale signatures are rejected. Board writes cannot overwrite a matching ready
+chat order (`superseded:true`). Successful writes delete dates before today;
+this derived table never writes kitchen_events. Snapshot exposes compact
+cook_order immediately after today_plan, at most 700 characters.

@@ -184,3 +184,14 @@ CREATE TABLE IF NOT EXISTS kitchen_notes (
  source TEXT NOT NULL DEFAULT 'agent',       -- 'agent' (ClawChat) | 'board' (Liveware)
  created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Derived shared cooking order; never adds household operation-trail rows.
+CREATE TABLE IF NOT EXISTS cook_sequences (
+  target_date TEXT PRIMARY KEY, -- Household local date; at most one order per day.
+  state TEXT NOT NULL, -- pending | ready | failed
+  signature TEXT NOT NULL, -- SHA-256 of the eligible unsettled plan references.
+  via TEXT NOT NULL DEFAULT 'board', -- board | agent
+  payload_json TEXT, -- Normalized references, timing and reminders only.
+  reason TEXT, -- Short failure code; never raw model output.
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

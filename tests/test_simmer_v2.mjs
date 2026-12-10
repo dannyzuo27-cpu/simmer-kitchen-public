@@ -83,3 +83,67 @@ test('v2 API inventory, quantities, plans, external sync and model SOS',async t=
   });
  }finally{p.kill();await new Promise(r=>p.once('exit',r));rmSync(home,{recursive:true,force:true});}
 });
+
+test('shared agent cooking order queue, retry, signature and chat precedence',async t=>{
+ const home=mkdtempSync(path.join(os.tmpdir(),'simmer-sequence-')),port=19382;
+ const fake=path.join(home,'hermes');
+ writeFileSync(fake,`#!/usr/bin/env python3
+import sys,os,json,time
+from pathlib import Path
+h=Path(os.environ['KITCHEN_AGENT_HOME']);prompt=sys.stdin.read();(h/'sequence-prompt').write_text(prompt)
+n=int((h/'calls').read_text())+1 if (h/'calls').exists() else 1
+(h/'calls').write_text(str(n));mode=(h/'mode').read_text()
+if mode=='delay':time.sleep(2)
+if mode=='timeout':time.sleep(70)
+if mode=='nojson':print('nothing');sys.exit()
+if mode=='invalid' or (mode=='repair' and n%2==1):print('{"v":2}');sys.exit()
+data=json.loads(prompt.split('数据：',1)[1].split('\\n上次的 JSON：')[0]);out={'v':1,'totalMinutes':10,'summary':'一起上桌','steps':[],'dishes':[]}
+for d in reversed(data['dishes']):
+ for s in d['steps']:out['steps'].append({'dish':d['planId'],'step':s['i'],'at':s['i'],'handsOff':False,'note':'留意火候'})
+ out['dishes'].append({'dish':d['planId'],'start':0,'finish':10,'canWait':False})
+print(json.dumps(out,ensure_ascii=False))
+`,{mode:0o700});
+ writeFileSync(path.join(home,'mode'),'ok');
+ const env={...process.env,KITCHEN_AGENT_HOME:home,KITCHEN_HERMES:fake,PORT:String(port)};
+ assert.equal(spawnSync('python3',['pack-1-agent-orchestration/schema/seed_recipes.py'],{env}).status,0);
+ const p=spawn(process.execPath,['pack-2-liveware-dashboard/server/liveware-server.mjs'],{env,stdio:'ignore'});
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ async function req(url,method='GET',body){const r=await fetch(`http://127.0.0.1:${port}/api/`+url,{method,headers:{'x-clawchat-user-id':'sequence-test','content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});return {status:r.status,...await r.json()};}
+ const calls=()=>{try{return Number(readFileSync(path.join(home,'calls'),'utf8'));}catch{return 0;}};
+ async function until(predicate,limit=14000){const start=Date.now();while(Date.now()-start<limit){const b=await req('bootstrap');if(predicate(b))return b;await wait(60);}throw Error('sequence timeout');}
+ async function cli(args){const r=spawnSync('python3',['pack-1-agent-orchestration/tools/kitchen_db.py',...args],{env,encoding:'utf8'});assert.equal(r.status,0,r.stdout);return JSON.parse(r.stdout).data;}
+ try{
+  for(let i=0;i<150;i++){try{await req('health');break;}catch{await wait(30);}}
+  assert.equal((await req('sequence/regenerate','POST',{})).status,400);
+  const a=(await req('plan','POST',{recipe_id:'r4'})).item;
+  await wait(5200);assert.equal(calls(),0);
+  const b=(await req('plan','POST',{recipe_id:'r1'})).item;
+  const c=(await req('plan','POST',{recipe_id:'r3'})).item;
+  let boot=await until(b=>b.cookSequence?.state==='ready');assert.equal(calls(),1);assert.ok(boot.cookSequence.matches);
+  assert.match(readFileSync(path.join(home,'sequence-prompt'),'utf8'),/steps.*title.*desc/);
+  const context=await cli(['sequence','get']);assert.equal(context.signature,boot.cookSequence.signature);assert.deepEqual(context.order,boot.cookSequence.payload);
+  const before=(await req('version')).version;
+  writeFileSync(path.join(home,'mode'),'repair');await req('sequence/regenerate','POST',{});
+  boot=await until(b=>b.cookSequence?.state==='ready');assert.equal(calls(),2); // call 2 is already valid
+  assert.notEqual((await req('version')).version,before);
+  writeFileSync(path.join(home,'mode'),'repair');await req('sequence/regenerate','POST',{});
+  boot=await until(b=>b.cookSequence?.state==='ready');assert.equal(calls(),4); // invalid call 3, repaired call 4
+  writeFileSync(path.join(home,'mode'),'invalid');await req('sequence/regenerate','POST',{});
+  boot=await until(b=>b.cookSequence?.state==='failed');assert.equal(boot.cookSequence.reason,'invalid');assert.equal(calls(),6);
+  for(let i=0;i<4;i++)await req('version');await wait(5200);assert.equal(calls(),6);
+  writeFileSync(path.join(home,'mode'),'nojson');await req('sequence/regenerate','POST',{});
+  boot=await until(b=>b.cookSequence?.state==='failed');assert.equal(boot.cookSequence.reason,'no_json');assert.equal(calls(),8);
+  writeFileSync(path.join(home,'mode'),'delay');await req('sequence/regenerate','POST',{});await until(b=>b.cookSequence?.state==='pending');
+  await req('sequence/regenerate','POST',{});
+  await cli(['sequence','set',JSON.stringify({via:'agent',payload:context.order})]);
+  boot=await until(b=>b.cookSequence?.via==='agent');await wait(2200);assert.equal((await req('bootstrap')).cookSequence.via,'agent');assert.equal(calls(),9);
+  await req('sequence/regenerate','POST',{});await until(b=>b.cookSequence?.state==='pending');await req('plan/'+c.id,'DELETE');
+  boot=await until(b=>b.cookSequence?.state==='ready'&&b.cookSequence.matches);assert.equal(boot.cookSequence.payload.dishes.length,2);assert.equal(calls(),11);
+  await req('cook/finish','POST',{recipe_id:'r4',plan_id:a.id,deductions:[]});assert.equal((await req('bootstrap')).cookSequence,null);
+  await req('plan/'+b.id,'DELETE');assert.equal((await req('bootstrap')).cookSequence,null);
+  await req('plan','POST',{recipe_id:'r1'});await req('plan','POST',{recipe_id:'r3'});
+  writeFileSync(path.join(home,'mode'),'timeout');await req('sequence/regenerate','POST',{});
+  boot=await until(b=>b.cookSequence?.state==='failed',115000);assert.equal(boot.cookSequence.reason,'timeout');assert.equal(calls(),13);
+  await req('version');assert.equal(calls(),13);
+ }finally{p.kill();await new Promise(r=>p.once('exit',r));rmSync(home,{recursive:true,force:true});}
+});

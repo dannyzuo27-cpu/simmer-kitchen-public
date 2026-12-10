@@ -17,13 +17,20 @@ except ImportError:
 ROOT=Path(__file__).resolve().parents[1]
 NODE='/opt/homebrew/opt/node@22/bin/node'
 
+def offline_hermes(home):
+    fake=Path(home)/'hermes-offline'
+    (Path(home)/'hermes-mode').write_text('offline')
+    fake.write_text("#!/usr/bin/env python3\nimport os,json\nfrom pathlib import Path\nassert (Path(os.environ['KITCHEN_AGENT_HOME'])/'hermes-mode').read_text()=='offline'\nprint(json.dumps({'v':0}))\n")
+    fake.chmod(0o700)
+    return str(fake)
+
 @unittest.skipUnless(sync_playwright, 'Playwright is required for browser verification')
 class DashboardBrowserTests(unittest.TestCase):
     def test_unloaded_dashboard_recovers_and_script_crash_stays_visible(self):
         with tempfile.TemporaryDirectory(prefix='simmer-recovery-') as home:
             with socket.socket() as sock:
                 sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]
-            env={**os.environ,'KITCHEN_AGENT_HOME':home,'PORT':str(port),'KITCHEN_HERMES':'/nonexistent-hermes'}
+            env={**os.environ,'KITCHEN_AGENT_HOME':home,'PORT':str(port),'KITCHEN_HERMES':offline_hermes(home)}
             seeded=subprocess.run(['python3','pack-1-agent-orchestration/schema/seed_recipes.py'],cwd=ROOT,env=env,capture_output=True)
             self.assertEqual(seeded.returncode,0)
             server=subprocess.Popen([NODE,'pack-2-liveware-dashboard/server/liveware-server.mjs'],cwd=ROOT,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -81,7 +88,7 @@ class DashboardBrowserTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='simmer-order-browser-') as home:
             with socket.socket() as sock:
                 sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]
-            env={**os.environ,'KITCHEN_AGENT_HOME':home,'PORT':str(port),'KITCHEN_HERMES':'/nonexistent-hermes'}
+            env={**os.environ,'KITCHEN_AGENT_HOME':home,'PORT':str(port),'KITCHEN_HERMES':offline_hermes(home)}
             def cli(*args):
                 result=subprocess.run(['python3',*args],cwd=ROOT,env=env,capture_output=True,text=True)
                 self.assertEqual(result.returncode,0,result.stderr)
@@ -186,7 +193,7 @@ class DashboardBrowserTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='simmer-browser-') as home:
             with socket.socket() as sock:
                 sock.bind(('127.0.0.1',0)); port=sock.getsockname()[1]
-            env={**os.environ,'KITCHEN_AGENT_HOME':home,'PORT':str(port),'KITCHEN_HERMES':'/nonexistent-hermes'}
+            env={**os.environ,'KITCHEN_AGENT_HOME':home,'PORT':str(port),'KITCHEN_HERMES':offline_hermes(home)}
             def cli(*args):
                 result=subprocess.run(['python3',*args],cwd=ROOT,env=env,capture_output=True,text=True)
                 self.assertEqual(result.returncode,0,result.stdout+result.stderr)
@@ -344,4 +351,68 @@ class DashboardBrowserTests(unittest.TestCase):
                 finally:
                     server.terminate();server.wait(timeout=5)
 
-if __name__=='__main__':unittest.main()
+
+
+    def test_agent_order_transition_replan_and_screenshots(self):
+        with tempfile.TemporaryDirectory(prefix='simmer-agent-browser-') as home:
+            h=Path(home)
+            fake=h/'hermes'
+            fake.write_text('''#!/usr/bin/env python3
+import sys,json,os,time
+from pathlib import Path
+h=Path(os.environ['KITCHEN_AGENT_HOME']);prompt=sys.stdin.read();mode=(h/'mode').read_text()
+if mode=='failed':print('{"v":2}');sys.exit()
+time.sleep(1)
+dishes=json.loads(prompt.split('数据：',1)[1].split('\\n上次的 JSON：')[0])['dishes']
+p={'v':1,'totalMinutes':18,'summary':'豆腐先炖，空当炒肉丝，番茄炒蛋最后下锅。','steps':[],'dishes':[]}
+for d in dishes:
+ p['steps'].append({'dish':d['planId'],'prep':[0],'minutes':2,'note':'先把锅具摆好'})
+for d in dishes:
+ p['dishes'].append({'dish':d['planId'],'start':0,'finish':18,'canWait':True})
+ for s in d['steps'][1:]:p['steps'].append({'dish':d['planId'],'step':s['i'],'at':s['i']-1,'handsOff':d['title']['zh']=='家常红烧豆腐','note':'留意火候，准备装盘'})
+print(json.dumps(p,ensure_ascii=False))
+''');fake.chmod(0o700);(h/'mode').write_text('ready')
+            with socket.socket() as sock:sock.bind(('127.0.0.1',0));port=sock.getsockname()[1]
+            env={**os.environ,'KITCHEN_AGENT_HOME':home,'PORT':str(port),'KITCHEN_HERMES':str(fake)}
+            subprocess.run(['python3','pack-1-agent-orchestration/schema/seed_recipes.py'],env=env,cwd=ROOT,check=True,capture_output=True)
+            server=subprocess.Popen([NODE,'pack-2-liveware-dashboard/server/liveware-server.mjs'],cwd=ROOT,env=env,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            try:
+                url=f'http://127.0.0.1:{port}'
+                for _ in range(200):
+                    try:urllib.request.urlopen(url+'/api/health',timeout=1);break
+                    except OSError:time.sleep(.05)
+                with sync_playwright() as pw:
+                    browser=pw.chromium.launch(headless=True,channel='chrome')
+                    page=browser.new_page(viewport={'width':390,'height':844},device_scale_factor=2,extra_http_headers={'x-clawchat-user-id':'agent-browser-test'})
+                    errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+                    requests=[];page.on('request',lambda r:requests.append(r.url) if r.url.endswith('/api/sequence/regenerate') else None)
+                    page.goto(url,wait_until='networkidle');page.wait_for_function('ready')
+                    for recipe in ['r4','r1','r3']:
+                        page.request.post(url+'/api/plan',data={'recipe_id':recipe})
+                    page.evaluate('hydrate()')
+                    artifacts=Path('/tmp/zk-tools/shots/agent');artifacts.mkdir(parents=True,exist_ok=True)
+                    def ticket_shot(name):
+                        style=page.add_style_tag(content='body{overflow:visible!important} #phone-shell{height:auto!important;overflow:visible!important} #app-scroll{overflow:visible!important;flex:none!important} #bottom-nav{display:none!important}')
+                        page.locator('.ticket-print').first.screenshot(path=str(artifacts/name));style.evaluate('(el)=>el.remove()')
+                    self.assertIn('正在排',page.locator('.ticket-print').first.inner_text());ticket_shot('2-pending.png')
+                    page.wait_for_function("state.cookSequence?.state==='ready'",timeout=20000)
+                    self.assertEqual(page.evaluate('tonightSequence().source'),'agent')
+                    self.assertEqual(page.evaluate('tonightSequence().dishes.map(d=>d.recipeId)'),['r4','r1','r3'])
+                    self.assertIn('豆腐先炖',page.locator('[data-sequence-summary]').inner_text());self.assertIn('先把锅具摆好',page.locator('.ticket-print').first.inner_text())
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'),390);ticket_shot('1-ready-ticket.png')
+                    page.evaluate("openOrderCook('overview')");page.screenshot(path=str(artifacts/'4-overview.png'))
+                    page.evaluate('selectOrderStep(0)');self.assertIn('先把锅具摆好',page.locator('#focus-cook-overlay').inner_text());page.screenshot(path=str(artifacts/'5-step-note.png'))
+                    page.evaluate('closeFocusCook()');(h/'mode').write_text('failed')
+                    page.wait_for_timeout(2700);toast=page.locator('#toast-slot').inner_text()
+                    page.locator('button[onclick="regenerateSequence()"]').click();page.wait_for_function('!pending')
+                    self.assertEqual(len(requests),1);self.assertEqual(page.locator('#toast-slot').inner_text(),toast)
+                    page.wait_for_function("state.cookSequence?.state==='failed'",timeout=15000);ticket_shot('3-failed.png')
+                    (h/'mode').write_text('ready');page.evaluate('regenerateSequence()');page.wait_for_function("state.cookSequence?.state==='ready'",timeout=15000)
+                    page.evaluate("openOrderCook('overview')")
+                    for recipe in ['r4','r1','r3']:
+                        page.evaluate(f"selectOrderAction(orderSequence().actions.findIndex(a=>a.recipeId==='{recipe}'&&a.isLast))")
+                        page.locator(f'button[onclick="finishOrderDish(\'{recipe}\')"]').click();page.wait_for_function('!pending')
+                    self.assertEqual(page.evaluate('state.todayPlan.length'),0)
+                    self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'),390);self.assertEqual(errors,[])
+                    browser.close()
+            finally:server.terminate();server.wait(timeout=10)
