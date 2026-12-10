@@ -43,6 +43,33 @@ class MemoryBridgeTests(unittest.TestCase):
     def events(self):
         return [(row['source'], row['kind'], row['text']) for row in self.c.execute('SELECT * FROM kitchen_events ORDER BY id')]
 
+    def test_every_turn_shared_memory_rule_and_short_skill_index(self):
+        soul = (ROOT / 'pack-1-agent-orchestration/SOUL.md').read_text()
+        self.assertIn('**Shared kitchen memory**:', soul)
+        rule = soul.split('**Shared kitchen memory**:', 1)[1].split('\n', 1)[0]
+        command = 'python3 tools/cron_daily_check.py --record-reply && python3 tools/kitchen_db.py snapshot'
+        self.assertIn(command, rule)
+        self.assertLessEqual(len(rule.split()), 150)
+        self.assertIn('only through `python3 tools/kitchen_db.py`', rule)
+        self.assertIn('Never access `kitchen.db` directly', rule)
+        self.assertIn('sqlite3, SQL, or database code', rule)
+        skill = (ROOT / 'pack-1-agent-orchestration/skills/kitchen-steward/SKILL.md').read_text()
+        frontmatter = dict(line.split(': ', 1) for line in skill.split('---', 2)[1].strip().splitlines())
+        self.assertEqual(frontmatter['name'], 'kitchen-steward')
+        hint = frontmatter['description'].split('. ', 1)[0] + '.'
+        self.assertLessEqual(len(hint), 50)
+        self.assertEqual(hint, 'Always answer from tools/kitchen_db.py snapshot.')
+
+    def test_reply_recovery_then_snapshot_runs_in_isolated_home(self):
+        result = subprocess.run(
+            'python3 tools/cron_daily_check.py --record-reply && python3 tools/kitchen_db.py snapshot',
+            shell=True, cwd=TOOLS.parent, env=self.env, capture_output=True, text=True,
+            stdin=subprocess.DEVNULL, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertIs(payload['ok'], True)
+        self.assertTrue({'recent_changes', 'notes', 'fridge', 'today_plan'} <= payload['data'].keys())
+
     def test_canonical_memory_contract_and_thirty_event_retention(self):
         for i in range(35):
             db.dispatch(self.c, 'shop', 'add', {'name_json': {'zh': '菜%d' % i}})

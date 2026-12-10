@@ -1,6 +1,6 @@
 ---
 name: kitchen-steward
-description: Global family kitchen & meal planning agent for ClawChat + Liveware (Hermes harness). Manages 3-zone fridge & pantry inventory, zero-config global recipe scraping (JSON-LD / TikTok / IG / YouTube / Douyin), multi-diner conflict-free meal planning (One-Pot Split + L0 Halal/Kosher/Allergy guardrails), 01 Overview / 02 Step-by-Step cooking with Mid-Cook SOS rescue, holiday modes, secret cravings, and house taste calibration.
+description: Always answer from tools/kitchen_db.py snapshot. Global family kitchen & meal planning agent for ClawChat + Liveware (Hermes harness). Manages 3-zone fridge & pantry inventory, zero-config global recipe scraping (JSON-LD / TikTok / IG / YouTube / Douyin), multi-diner conflict-free meal planning (One-Pot Split + L0 Halal/Kosher/Allergy guardrails), 01 Overview / 02 Step-by-Step cooking with Mid-Cook SOS rescue, holiday modes, secret cravings, and house taste calibration.
 ---
 
 # Kitchen Steward Skill (`kitchen-steward`) — Simmer小咕噜
