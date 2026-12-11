@@ -78,7 +78,7 @@ async function hydrate(silent = false) {
   if(sequenceChanged&&data.cookSequence?.state==='ready'&&data.cookSequence.matches)document.querySelector?.('[data-sequence-source=ready]')?.animate?.([{opacity:.35},{opacity:1}],{duration:600});
   if(silent){
     scroll.scrollTop=top;
-    if(currentSheet?.[0]==='recipe')openSheet(...currentSheet);
+    if(currentSheet?.[0]==='recipe')openSheet(...currentSheet); if(currentSheet?.[0]==='thaw')openThaw();
     if(!document.getElementById('focus-cook-overlay').classList.contains('hidden'))renderFocusCook();
   }
   if(data.version)lastVersion=data.version;
@@ -429,7 +429,7 @@ async function requestSos(preset) {
  catch(e){advice.textContent=e.message;}
 }
 let lastVersion=null, checkingVersion=false;
-function syncBlocked(){return document.visibilityState!=='visible'||pending||inputSheetOpen||(currentSheet?.[0]==='diners'&&(state.addingDiner||state.editingDinerId))||state.editingKitchenName||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);}
+function syncBlocked(){return document.visibilityState!=='visible'||pending||(inputSheetOpen&&currentSheet?.[0]!=='thaw')||(currentSheet?.[0]==='diners'&&(state.addingDiner||state.editingDinerId))||state.editingKitchenName||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);}
 async function checkVersion(){
  if(!ready){await retryInitialLoad();return;}
  if(checkingVersion||syncBlocked())return;

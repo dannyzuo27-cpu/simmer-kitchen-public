@@ -378,7 +378,7 @@ test('numbered ticket and shared overview expose every real step and direct entr
  const a=await app();a.run("state.todayPlan=['r4','r1','r3'].map(id=>({id:'p_'+id,recipe_id:id}));renderBody()");
  readyOrder(a);
  const ticket=a.element('app-scroll').innerHTML;
- assert.match(ticket,/3 道菜 · 9 步/);assert.match(ticket,/现在先做/);assert.match(ticket,/第 8 分钟下锅/);
+ assert.match(ticket,/3 道菜 · 9 步/);assert.match(ticket,/现在先做/);assert.match(ticket,/第 8 分钟<\/span><wbr><span class="whitespace-nowrap">下锅<\/span>/);
  assert.equal((ticket.match(/现在下锅/g)||[]).length,2);
  assert.equal((ticket.match(/aria-label="移出今晚出单"/g)||[]).length,3);
  assert.deepEqual([...ticket.matchAll(/data-order-step="(\d+)"/g)].map(m=>Number(m[1])),[1,2,3,4,5,6,7,8,9]);
