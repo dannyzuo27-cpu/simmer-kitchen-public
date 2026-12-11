@@ -570,8 +570,25 @@ class SequenceError(ValueError):
 
 
 def ordered_sequence(payload):
-    """Stable presentation order, including payloads stored before normalization."""
-    return {**payload, 'steps':sorted(payload['steps'], key=lambda s: (0, 0) if 'prep' in s else (1, s['at']))}
+    """Chronological order, including payloads stored before normalization: cook entries by start
+    time; a prep entry goes right before the first cook entry written after it (a prep written last
+    goes before its own dish's first cook), so prep done during a hands-off step stays in place."""
+    steps = payload['steps']
+    cooks = sorted((i for i, s in enumerate(steps) if 'step' in s), key=lambda i: steps[i]['at'])
+    place = {old: n for n, old in enumerate(cooks)}
+    def anchor(p):
+        after = [place[i] for i in range(p + 1, len(steps)) if i in place]
+        if after:
+            return min(after)
+        dish = steps[p]['dish']
+        return next((n for n, old in enumerate(cooks) if steps[old]['dish'] == dish), len(cooks))
+    anchors = {p: anchor(p) for p, s in enumerate(steps) if 'prep' in s}
+    out = []
+    for n, old in enumerate(cooks):
+        out += [steps[p] for p in sorted(anchors) if anchors[p] == n]
+        out.append(steps[old])
+    out += [steps[p] for p in sorted(anchors) if anchors[p] == len(cooks)]
+    return {**payload, 'steps': out}
 
 
 def sequence_context(conn):

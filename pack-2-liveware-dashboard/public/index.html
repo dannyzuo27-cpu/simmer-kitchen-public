@@ -1060,8 +1060,13 @@
           }
         }
         for(const d of dishes)if(coverage.get(d.planId).size!==d.recipe.steps.length||!d.cooking.at(-1)?.isLast)throw Error();
-        actions.sort((a,b)=>a.atMinute-b.atMinute);
-        timeline.splice(0,timeline.length,...prep.map((_,prep)=>({prep})),...actions.map((_,action)=>({action})));
+         const oldActions=actions.slice(),written=timeline.slice(),preps=written.map((t,i)=>({...t,i})).filter(t=>t.prep!==undefined);
+         actions.sort((a,b)=>a.atMinute-b.atMinute);
+         const sortedIndex=oldActions.map(a=>actions.indexOf(a)),emitted=new Set();
+         const anchorOf=t=>{for(let j=t.i+1;j<written.length;j++)if(written[j].action!==undefined)return sortedIndex[written[j].action];return actions.findIndex(a=>a.planId===preps[t.prep].planId);};
+         timeline.length=0;
+         actions.forEach((a,pos)=>{preps.forEach(t=>{if(!emitted.has(t)&&anchorOf(t)===pos){emitted.add(t);timeline.push({prep:t.prep});}});timeline.push({action:pos});});
+         preps.forEach(t=>{if(!emitted.has(t)){emitted.add(t);timeline.push({prep:t.prep});}});
         actions.forEach((a,i)=>{if(a.kind==='hands-off'){const next=actions.slice(i+1).find(b=>b.planId!==a.planId);a.during=next?{recipeId:next.recipeId,stepIndex:next.stepIndex}:null;}});
         const finish=dishes.map(d=>({recipeId:d.recipeId,planId:d.planId,finishAt:d.finishAt,canWait:d.canWait}));
         return {...base,dishes,prep,actions,finish,totalMinutes:payload.totalMinutes,summary:payload.summary,timeline,source:'agent'};
@@ -1103,10 +1108,13 @@
       return (Array.isArray(r.prepList)&&r.prepList.length?r.prepList:a.steps.map(s=>s.title)).map(cookLabel).filter(Boolean).join(state.lang==='zh'?'、':', ');
     }
     function orderPhase(seq,a) {
-      const zh=state.lang==='zh',starts=[...new Set(seq.actions.map(x=>seq.source==='agent'?x.atMinute:orderDish(seq,x.recipeId).startAt))],start=seq.source==='agent'?a.atMinute:orderDish(seq,a.recipeId).startAt;
-      if(a.isPrep)return {number:1,name:zh?'备菜 · 开火前':'Prep before cooking',time:''};
-      const i=starts.indexOf(start),time=zh?`第 ${start} 分钟`:`Minute ${start}`;
-      return {number:i+1+Number(seq.prep.some(p=>p.steps.length)),name:i===0?(zh?'开火':'Cook'):time,time:i===0?time:''};
+      const zh=state.lang==='zh',steps=orderSteps(seq),at=s=>seq.source==='agent'?s.atMinute:orderDish(seq,s.recipeId).startAt;
+      const index=s=>steps.findIndex(x=>x.isPrep?(s.isPrep&&x.steps===s.steps):(!s.isPrep&&x.actionIndex===s.actionIndex));
+      const key=(s,i)=>s.isPrep?(steps.slice(0,i).some(x=>!x.isPrep)?'prep-after-'+steps.slice(0,i).filter(x=>!x.isPrep).length:'prep'):'cook-'+at(s);
+      const keys=steps.map(key),i=index(a),number=new Set(keys.slice(0,i+1)).size,afterCook=steps.slice(0,i).some(x=>!x.isPrep);
+      if(a.isPrep)return {number,name:afterCook?(zh?'趁空当备菜':'Prep while it cooks'):(zh?'备菜 · 开火前':'Prep before cooking'),time:''};
+      const first=seq.actions.length?Math.min(...seq.actions.map(at)):0,time=zh?`第 ${at(a)} 分钟`:`Minute ${at(a)}`;
+      return {number,name:at(a)===first?(zh?'开火':'Cook'):time,time:at(a)===first?time:''};
     }
     function orderDuration(a) {
       return a.minutes===null||a.minutes===undefined?'':`<span class="shrink-0 text-xs font-bold rounded-full px-2 py-1 ${a.kind==='hands-off'?'bg-emerald-100 text-emerald-800':a.kind==='prep-wait'?'bg-amber-200 text-amber-900':'bg-slate-100 text-slate-600'}">${cookMinutes(a.minutes)}</span>`;

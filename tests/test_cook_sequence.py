@@ -43,11 +43,19 @@ class SequenceTests(unittest.TestCase):
                          [('p0',None,None),('p1',None,None),('p0',1,3),('p1',1,19),('p0',2,23),('p1',2,23)])
     def test_grouped_steps_normalized_before_storage(self):
         p=self.grouped_payload()
-        # Also move a prep row after cooking: all prep still belongs first.
+        # A prep row written last still lands right before its own dish's first cook.
         p['steps'].append(p['steps'].pop(1))
-        self.assert_time_order(self.put(p)['order'])
-        self.assert_time_order(json.loads(self.c.execute('select payload_json from cook_sequences').fetchone()[0]))
-        self.assert_time_order(self.get()['order'])
+        expected=[('p0',None,None),('p0',1,3),('p1',None,None),('p1',1,19),('p0',2,23),('p1',2,23)]
+        keys=lambda order:[(s['dish'],s.get('step'),s.get('at')) for s in order['steps']]
+        self.assertEqual(keys(self.put(p)['order']),expected)
+        self.assertEqual(keys(json.loads(self.c.execute('select payload_json from cook_sequences').fetchone()[0])),expected)
+        self.assertEqual(keys(self.get()['order']),expected)
+
+    def test_prep_written_between_cook_steps_stays_there(self):
+        p=self.grouped_payload()
+        p['steps']=[p['steps'][0],p['steps'][2],{'dish':'p1','prep':[0],'minutes':3,'note':'趁炖煮的空当切料'},p['steps'][4],p['steps'][3],p['steps'][5]]
+        expected=[('p0',None,None),('p0',1,3),('p1',None,None),('p1',1,19),('p0',2,23),('p1',2,23)]
+        self.assertEqual([(s['dish'],s.get('step'),s.get('at')) for s in self.put(p)['order']['steps']],expected)
     def test_legacy_grouped_steps_read_in_time_order_without_rewrite(self):
         self.put(self.grouped_payload())
         raw=json.dumps(self.grouped_payload(),ensure_ascii=False)

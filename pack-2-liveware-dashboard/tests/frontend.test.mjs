@@ -485,7 +485,7 @@ test('recognizable names and sequence summary render completely without truncati
 });
 
 
-test('grouped agent steps display prep first and stable cooking time order',async()=>{
+test('grouped agent steps keep prep where it happens and cook in time order',async()=>{
  const a=await app();
  a.run(`state.todayPlan=['r1','r3'].map((id,i)=>({id:'p'+i,recipe_id:id}));
  const base=tonightSequence();
@@ -497,7 +497,7 @@ test('grouped agent steps display prep first and stable cooking time order',asyn
  globalThis.seq=applyAgentSequence(base,payload);`);
  assert.equal(a.run('seq.source'),'agent');
  assert.deepEqual(Array.from(a.run('seq.actions.map(a=>a.atMinute)')),[3,19,23,23]);
- assert.deepEqual(Array.from(a.run('orderSteps(seq).map(a=>a.planId+":"+(a.isPrep?"prep":a.stepIndex))')),['p0:prep','p1:prep','p0:1','p1:1','p0:2','p1:2']);
+ assert.deepEqual(Array.from(a.run('orderSteps(seq).map(a=>a.planId+":"+(a.isPrep?"prep":a.stepIndex))')),['p0:prep','p0:1','p1:prep','p1:1','p0:2','p1:2']);
  assert.deepEqual(Array.from(a.run('orderSteps(seq).filter(a=>!a.isPrep).map(a=>orderPhase(seq,a).name+orderPhase(seq,a).time)')),['开火第 3 分钟','第 19 分钟','第 23 分钟','第 23 分钟']);
 });
 
