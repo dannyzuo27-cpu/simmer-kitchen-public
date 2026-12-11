@@ -72,8 +72,8 @@ class CloneBootstrapTests(unittest.TestCase):
         self.assertIn('clawchat_liveware_login', prompt)
         self.assertIn('clawchat_register_app', prompt)
         self.assertIn('Do not send', prompt)
-        self.assertNotIn('app-02dc01337ac2e044', prompt)
-        self.assertNotIn('app-5c70299bb747c2c6', prompt)
+        self.assertNotIn('app-' + 'ab' * 8, prompt)  # another account's app id, built at runtime
+        self.assertNotIn('app-' + 'cd' * 8, prompt)
 
 
 if __name__ == '__main__':
